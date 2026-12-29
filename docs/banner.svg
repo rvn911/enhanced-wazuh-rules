@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" role="img" aria-label="Enhanced Wazuh Standard Rules. A community rule set for Wazuh 4">
+  <rect width="1200" height="300" rx="18" fill="#10202b"/>
+  <g transform="translate(90 62)" fill="none" stroke="#5ad1b3" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M80 4 L152 30 V88 C152 132 121 160 80 176 C39 160 8 132 8 88 V30 Z"/>
+    <path d="M36 98 H60 L74 62 L92 124 L104 98 H124"/>
+  </g>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
+    <text x="300" y="138" font-size="48" font-weight="700" fill="#ffffff">Enhanced Wazuh Standard Rules</text>
+    <text x="300" y="196" font-size="30" fill="#a9c3cf">A community rule set for Wazuh 4</text>
+  </g>
+</svg>
