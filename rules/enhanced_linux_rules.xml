@@ -1,0 +1,963 @@
+<!-- Enhanced Wazuh Standard Rules: Linux. For Wazuh 4.14, not for Wazuh 5. Licence: GPL 2.0.
+     Rule numbers lie between 114400 and 119999.
+     The Sysmon part needs decoders/enhanced_decoders.xml.
+     Take one rule back: delete its block from BEGIN to END, run wazuh-analysisd -t, restart. -->
+
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="114400" level="0">
+    <decoded_as>enhanced-sysmon-linux</decoded_as>
+    <description>Sysmon for Linux: events grouped.</description>
+  </rule>
+  <rule id="114401" level="0">
+    <if_sid>114400</if_sid>
+    <field name="sysmon.eventID">^1$</field>
+    <description>Sysmon for Linux: process started.</description>
+  </rule>
+  <rule id="114402" level="0">
+    <if_sid>114400</if_sid>
+    <field name="sysmon.eventID">^11$</field>
+    <description>Sysmon for Linux: file created.</description>
+  </rule>
+  <rule id="114403" level="0">
+    <if_sid>114400</if_sid>
+    <field name="sysmon.eventID">^23$</field>
+    <description>Sysmon for Linux: file deleted.</description>
+  </rule>
+  <rule id="114404" level="0">
+    <if_sid>114400</if_sid>
+    <field name="sysmon.eventID">^3$</field>
+    <description>Sysmon for Linux: network connection.</description>
+  </rule>
+</group>
+
+<!-- BEGIN enhanced rule 128: Mining of digital coins
+     Why: Mining addresses, pools and switches.
+     Known false alarms: None in a company. -->
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="116964" level="11">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.commandLine" type="pcre2">(?i)stratum\+(tcp|ssl)|--donate-level|--coin[= ]|cryptonight|randomx|xmrig|minerd</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>Mining of digital coins.</description>
+    <mitre>
+      <id>T1496</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 128 -->
+
+<!-- BEGIN enhanced rule 150: Shell of a Linux computer is connected to the network (reverse shell)
+     Why: Known one line commands for reverse shells.
+     Known false alarms: None known. -->
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117400" level="12">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.commandLine" type="pcre2">(?i)/dev/(tcp|udp)/|\b(nc|ncat|netcat|nc\.\w+)\b.{0,80}\s(-\w*[ec]\w*\s|--(exec|sh-exec))|mkfifo.{0,200}(nc|openssl|telnet)|socat.{0,120}(exec|system):|socket\.socket.{0,200}(dup2|pty|subprocess)|fsockopen.{0,100}(exec|sh\b)|tcpsocket.{0,100}(exec|sh\b)|\bio::socket\b</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>Shell of a Linux computer is connected to the network (reverse shell).</description>
+    <mitre>
+      <id>T1059.004</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,audit,">
+  <rule id="117402" level="12">
+    <if_sid>80700,92600</if_sid>
+    <regex type="pcre2">(?i)a\d+="?[^"]*(/dev/(tcp|udp)/|2F6465762F7463702F)|comm="(nc\.openbsd|nc\.traditional|ncat|nc|netcat|socat)"</regex>
+    <description>Shell of a Linux computer is connected to the network (reverse shell).</description>
+    <mitre>
+      <id>T1059.004</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 150 -->
+
+<!-- BEGIN enhanced rule 151: Tool that can run other programs is started with root rights in a way that opens a shell
+     Why: The known list of tools (GTFOBins) that give a root shell when sudo allows them.
+     Known false alarms: Admins who start such tools with sudo and run a shell inside. -->
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117420" level="11">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.commandLine" type="pcre2">(?i)^\W*(sudo\s+)?(\S*/)?(apt|apt-get|awk|gawk|mawk|nawk|busybox|c89|c99|gcc|g\+\+|composer|cpulimit|csvtool|docker|emacs|find|gdb|gem|make|mysql|node|octave(-cli)?|openvpn|php|puppet|rpm|ruby|sqlite3|telnet|perl|python[\d.]*|lua|vim?|vi|nano|less|more|man|tar|zip|nmap|env|ftp|git|journalctl|nice|ionice|time|timeout|strace|ltrace|taskset|watch|xargs|expect|screen|tmux|socat|ssh|scp|flock|start-stop-daemon|stdbuf|setarch|unshare|script|rsync|dnf|yum|snap|dpkg|crontab|ed|pico|aws|cowsay|dmsetup|irb|jjs|jrunscript|logsave|lxc|mount|run-parts|rvim|rview|view|vimdiff|wish|tclsh|valgrind|zypper)\b(?!.{0,200}--(oknodo|pidfile)).{0,300}(/bin/(ba|da|k|z)?sh\b|\bbash\b\s*(-[ip])?\W*$|os\.execute|os\.system|pty\.spawn|system\(|exec\(|\\!\s*\S*sh|\.shell\b|:!\S*sh|!/bin/sh)</field>
+    <field name="sysmon.user" type="pcre2">(?i)root</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>Tool that can run other programs is started with root rights in a way that opens a shell.</description>
+    <mitre>
+      <id>T1548.003</id>
+      <id>T1548.001</id>
+      <id>T1548</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117422" level="11">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.parentCommandLine" type="pcre2">(?i)^\W*sudo\s</field>
+    <field name="sysmon.commandLine" type="pcre2">(?i)(/bin/(ba|da|k|z)?sh\b.{0,40}(1(?:&gt;|&amp;gt;)(?:&amp;|&amp;amp;)0|1(?:&gt;|&amp;gt;)&amp;amp;0|0(?:&lt;|&amp;lt;)(?:&amp;|&amp;amp;)2|-p\b|-i\b)|os\.execute|pty\.spawn|\.shell /bin|--eval.{0,40}(sh|system)|system\(\W*/bin|exec\W+/bin)</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>Tool that can run other programs is started with root rights in a way that opens a shell.</description>
+    <mitre>
+      <id>T1548.003</id>
+      <id>T1548.001</id>
+      <id>T1548</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 151 -->
+
+<!-- BEGIN enhanced rule 152: Rules for sudo or doas are changed, or used without a password
+     Why: Who may become root is written there.
+     Known false alarms: Configuration tools such as Ansible. -->
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117440" level="11">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.commandLine" type="pcre2">(?i)(cat|chmod|chown|cp|echo|mv|nano|printf|sed|tee|vim|vi).{0,200}/etc/(sudoers(\.d/\S*)?|doas\.conf)|nopasswd\s*:|visudo(?!\s+-\w*c)|sudoedit\s+-s|sudo\s+-u\W?#-?\d+</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>Rules for sudo or doas are changed, or used without a password.</description>
+    <mitre>
+      <id>T1548.003</id>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117442" level="11">
+    <if_sid>114402</if_sid>
+    <field name="sysmon.targetFilename" type="pcre2">(?i)^/etc/(sudoers(\.d/.*)?|doas\.conf)</field>
+    <field name="sysmon.image" type="pcre2" negate="yes">/(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$</field>
+    <description>Rules for sudo or doas are changed, or used without a password.</description>
+    <mitre>
+      <id>T1548.003</id>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,audit,">
+  <rule id="117444" level="11">
+    <if_sid>80700,92600</if_sid>
+    <regex type="pcre2">(?i)name="/etc/(sudoers(\.d/[^"]*)?|sudoers\.tmp|doas\.conf~?)"|cwd="/etc(/sudoers\.d)?".*name="(\./)?(sudoers\w*(\.\w+)?|doas\.conf~?)"|comm="doas"|comm="visudo"(?!.*a1="-\w*c)</regex>
+    <description>Rules for sudo or doas are changed, or used without a password.</description>
+    <mitre>
+      <id>T1548.003</id>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,audit,">
+  <rule id="117446" level="11">
+    <if_sid>80700,92600</if_sid>
+    <regex type="pcre2">proctitle=(7375646F00)?(2F7573722F(6C6F63616C2F)?)?(2F)?(7362696E2F|62696E2F)?(6370002F6574632F7375646F657273|646F617300|6563686F00|6E616E6F002F6574632F7375646F657273|746565002F6574632F7375646F657273|7669002F6574632F7375646F657273)[0-9A-F]*(7375646F657273|4E4F5041535357440?|646F6173)|proctitle=(7375646F00)?(2F7573722F(6C6F63616C2F)?)?(2F)?(7362696E2F|62696E2F)?(646F617300)|proctitle=(7375646F00)?(2F7573722F(6C6F63616C2F)?)?(2F)?(7362696E2F|62696E2F)?(76697375646F)(?!002D[0-9A-F]*63)</regex>
+    <description>Rules for sudo or doas are changed, or used without a password.</description>
+    <mitre>
+      <id>T1548.003</id>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 152 -->
+
+<!-- BEGIN enhanced rule 153: A kernel module is loaded or removed by hand
+     Why: Rootkits live in the kernel.
+     Known false alarms: Driver installation, dkms. Left out by words: calls that only list modules. An attacker who copies these words lowers the alarm to level 5, see rule 119740. -->
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117460" level="10">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.image" type="pcre2">/(insmod|kmod|modprobe|rmmod)$</field>
+    <field name="sysmon.parentImage" type="pcre2">/(ba|da|z)?sh$|/sudo$</field>
+    <field name="sysmon.commandLine" type="pcre2" negate="yes">(?i)(-c\b|--show|-n\b|-D\b|lsmod|list|static-nodes|modprobe -q)</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>A kernel module is loaded or removed by hand.</description>
+    <mitre>
+      <id>T1547.006</id>
+      <id>T1014</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117462" level="10">
+    <if_sid>114402</if_sid>
+    <field name="sysmon.targetFilename" type="pcre2">(?i)^/etc/(modules(-load\.d/.*)?|modprobe\.d/.*)$</field>
+    <field name="sysmon.image" type="pcre2" negate="yes">/(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$</field>
+    <description>A kernel module is loaded or removed by hand.</description>
+    <mitre>
+      <id>T1547.006</id>
+      <id>T1014</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,audit,">
+  <rule id="117464" level="10">
+    <if_sid>80700,92600</if_sid>
+    <regex type="pcre2">(?i)comm="(insmod|modprobe|rmmod)"|syscall=(175|176|313)\b.*comm="kmod"</regex>
+    <description>A kernel module is loaded or removed by hand.</description>
+    <mitre>
+      <id>T1547.006</id>
+      <id>T1014</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,audit,">
+  <rule id="117466" level="10">
+    <if_sid>80700,92600</if_sid>
+    <regex type="pcre2">proctitle=(7375646F00)?(2F7573722F(6C6F63616C2F)?)?(2F)?(7362696E2F|62696E2F)?(696E736D6F6400|6D6F6470726F626500|726D6D6F6400)</regex>
+    <description>A kernel module is loaded or removed by hand.</description>
+    <mitre>
+      <id>T1547.006</id>
+      <id>T1014</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 153 -->
+
+<!-- BEGIN enhanced rule 154: A timed job is created or changed on Linux
+     Why: cron, at and systemd timers start programs again and again.
+     Known false alarms: Package installation and configuration tools. -->
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117480" level="9">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.commandLine" type="pcre2">(?i)crontab\s+(-e|-|/\S+|\S+\.\w+|-u\s+\S+\s+(-e|/))|\|\s*crontab|(cp|echo|mv|nano|printf|sed|tee|vi).{0,200}/etc/(cron|anacron)|systemctl\s+(enable|start).{0,60}\.timer|systemd-run\s.{0,60}--on-</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>A timed job is created or changed on Linux.</description>
+    <mitre>
+      <id>T1053.003</id>
+      <id>T1053.002</id>
+      <id>T1053.006</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117482" level="9">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.image" type="pcre2">/(atd|at|batch)$</field>
+    <field name="sysmon.parentImage" type="pcre2">/(ba|da|z)?sh$|/sudo$|/atd$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>A timed job is created or changed on Linux.</description>
+    <mitre>
+      <id>T1053.003</id>
+      <id>T1053.002</id>
+      <id>T1053.006</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117484" level="9">
+    <if_sid>114402</if_sid>
+    <field name="sysmon.image" type="pcre2" negate="yes">/(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$|/(dpkg|rpm|apt\w*|dnf|yum|snapd|unattended-upgr\w*)$|^/var/lib/dpkg/info/</field>
+    <field name="sysmon.targetFilename" type="pcre2">(?i)^/(etc/(ana)?cron|var/spool/(cron|at)/|etc/systemd/.*\.timer$)</field>
+    <description>A timed job is created or changed on Linux.</description>
+    <mitre>
+      <id>T1053.003</id>
+      <id>T1053.002</id>
+      <id>T1053.006</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,audit,">
+  <rule id="117486" level="9">
+    <if_sid>80700,92600</if_sid>
+    <regex type="pcre2">(?i)comm="(atd|at|crontab)"|cwd="/etc/cron[^"]*"|name="(\./)?crontab"|name="/(etc/(cron\.\w+/|crontab|anacrontab)|var/spool/(cron|at))[^"]*"</regex>
+    <description>A timed job is created or changed on Linux.</description>
+    <mitre>
+      <id>T1053.003</id>
+      <id>T1053.002</id>
+      <id>T1053.006</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,audit,">
+  <rule id="117488" level="9">
+    <if_sid>80700,92600</if_sid>
+    <regex type="pcre2">proctitle=(7375646F00)?(2F7573722F(6C6F63616C2F)?)?(2F)?(7362696E2F|62696E2F)?(617400|63726F6E746162002D65|63726F6E746162002D|63726F6E746162002F|73797374656D63746C00656E61626C650063726F6E|73797374656D63746C00737461727400617464)|proctitle=(7375646F00)?(2F7573722F(6C6F63616C2F)?)?(2F)?(7362696E2F|62696E2F)?(73797374656D63746C00737461727400|73797374656D63746C00656E61626C6500)[0-9A-F]*2E74696D6572</regex>
+    <description>A timed job is created or changed on Linux.</description>
+    <mitre>
+      <id>T1053.003</id>
+      <id>T1053.002</id>
+      <id>T1053.006</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 154 -->
+
+<!-- BEGIN enhanced rule 155: Start script, service file or shell profile is written on Linux
+     Why: These files run at every start or login.
+     Known false alarms: Package installation; name dpkg and rpm (already done here). -->
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117500" level="10">
+    <if_sid>114402</if_sid>
+    <field name="sysmon.image" type="pcre2" negate="yes">/(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$|/(rsync|scp|sftp-server|systemd|useradd|adduser|systemctl|cloud-init|unattended-upgr\w*|update-rc\.d|python3?[\d.]*|ansible\w*)$</field>
+    <field name="sysmon.targetFilename" type="pcre2">(?i)^/(etc/(systemd/system|init\.d|rc\.local|rc\d?\.d|profile(\.d)?|bash\.bashrc|bashrc|update-motd\.d|udev/rules\.d|xdg/autostart|environment|zshrc|zsh/)|lib/systemd/system|usr/lib/systemd/system|run/systemd/system|usr/local/lib/systemd/system)|/\.(bash_login|bash_logout|bash_profile|bashrc|config/autostart/|kshrc|profile|zprofile|zshrc)</field>
+    <description>Start script, service file or shell profile is written on Linux.</description>
+    <mitre>
+      <id>T1543.002</id>
+      <id>T1037.004</id>
+      <id>T1546.004</id>
+      <id>T1547.013</id>
+      <id>T1546</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117502" level="10">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.commandLine" type="pcre2">(?i)(cat|cp|echo|mv|nano|printf|sed|tee|vi).{0,300}(/etc/(bash\.bashrc|init\.d|profile|rc\.local|systemd/system|udev/rules\.d|update-motd\.d|xdg/autostart)|/\.(bash_profile|bashrc|profile|zshrc))</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>Start script, service file or shell profile is written on Linux.</description>
+    <mitre>
+      <id>T1543.002</id>
+      <id>T1037.004</id>
+      <id>T1546.004</id>
+      <id>T1547.013</id>
+      <id>T1546</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,audit,">
+  <rule id="117504" level="10">
+    <if_sid>80700,92600</if_sid>
+    <regex type="pcre2">(?i)name="(/etc/(bash\.bashrc|bashrc|init\.d|profile|rc\.local|systemd/system|udev/rules\.d|update-motd\.d|xdg/autostart)[^"]*|(/[^"]*)?/\.?(bash_login|bash_profile|bashrc|profile|zshrc))"</regex>
+    <description>Start script, service file or shell profile is written on Linux.</description>
+    <mitre>
+      <id>T1543.002</id>
+      <id>T1037.004</id>
+      <id>T1546.004</id>
+      <id>T1547.013</id>
+      <id>T1546</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 155 -->
+
+<!-- BEGIN enhanced rule 156: Preloaded library is set on Linux
+     Why: LD_PRELOAD and ld.so.preload put foreign code into every program.
+     Known false alarms: Few performance tools use LD_PRELOAD. -->
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117520" level="11">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.commandLine" type="pcre2">(?i)ld_preload\s*=|/etc/ld\.so\.preload</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>Preloaded library is set on Linux.</description>
+    <mitre>
+      <id>T1574.006</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117522" level="11">
+    <if_sid>114402</if_sid>
+    <field name="sysmon.image" type="pcre2" negate="yes">/(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$|/(dpkg|ldconfig|rpm)$</field>
+    <field name="sysmon.targetFilename" type="pcre2">(?i)^/etc/ld\.so\.(preload|conf(\.d/.*)?)$</field>
+    <description>Preloaded library is set on Linux.</description>
+    <mitre>
+      <id>T1574.006</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,audit,">
+  <rule id="117524" level="11">
+    <if_sid>80700,92600</if_sid>
+    <regex type="pcre2">(?i)/etc/ld\.so\.preload|name="(\./)?ld\.so\.preload|LD_PRELOAD|4C445F5052454C4F4144</regex>
+    <description>Preloaded library is set on Linux.</description>
+    <mitre>
+      <id>T1574.006</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 156 -->
+
+<!-- BEGIN enhanced rule 157: Login key for root is added, or the settings of the SSH server are edited by hand
+     Why: A new key of root is a lasting way in with full rights.
+     Known false alarms: First set up of a server; tools such as Ansible. -->
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117540" level="10">
+    <if_sid>114402</if_sid>
+    <field name="sysmon.image" type="pcre2" negate="yes">/(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$|/(sshd|cloud-init)$</field>
+    <field name="sysmon.targetFilename" type="pcre2">(?i)^/root/\.ssh/authorized_keys2?$</field>
+    <description>Login key for root is added, or the settings of the SSH server are edited by hand.</description>
+    <mitre>
+      <id>T1098.004</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117542" level="10">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.commandLine" type="pcre2">(?i)((cp|install|mv|nano|tee|vim|vi)\s|sed\s.{0,60}-\w*i|(cat|echo|printf)\s[^|;]{0,300}(?:&gt;|&amp;gt;))[^|;]{0,300}(/root/\.ssh/authorized_keys|/etc/ssh/sshd_config)</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>Login key for root is added, or the settings of the SSH server are edited by hand.</description>
+    <mitre>
+      <id>T1098.004</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,audit,">
+  <rule id="117544" level="10">
+    <if_sid>80700,92600</if_sid>
+    <regex type="pcre2">(?i)cwd="/etc/ssh".*name="(\./)?sshd?_config.*nametype=(CREATE|DELETE)|name="/root/\.ssh/authorized_keys2?"</regex>
+    <description>Login key for root is added, or the settings of the SSH server are edited by hand.</description>
+    <mitre>
+      <id>T1098.004</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 157 -->
+
+<!-- BEGIN enhanced rule 172: Login key of a user is added on Linux
+     Why: Same way in, but every admin does it too; the level is low for that reason.
+     Known false alarms: Every new employee with a key. -->
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117840" level="6">
+    <if_sid>114402</if_sid>
+    <field name="sysmon.image" type="pcre2" negate="yes">/(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$|/(sshd|cloud-init)$</field>
+    <field name="sysmon.targetFilename" type="pcre2">(?i)/\.ssh/authorized_keys2?$</field>
+    <description>Login key of a user is added on Linux.</description>
+    <mitre>
+      <id>T1098.004</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117842" level="6">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.commandLine" type="pcre2">(?i)((?:&gt;|&amp;gt;)|cp|tee|mv|install)\b.{0,200}authorized_keys</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>Login key of a user is added on Linux.</description>
+    <mitre>
+      <id>T1098.004</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 172 -->
+
+<!-- BEGIN enhanced rule 158: Password or key files of Linux are read or copied by a tool
+     Why: shadow holds the password hashes; private keys open other servers.
+     Known false alarms: Backup jobs. -->
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117560" level="11">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.commandLine" type="pcre2">(?i)(awk|base64|cat|cp|curl|cut|dd|grep|head|less|more|mv|nano|rsync|scp|sed|strings|tail|tar|unshadow|vim|vi|xxd|zip)\s.{0,200}(/etc/(gshadow|master\.passwd|security/passwd|shadow)|/etc/passwd.{0,60}(shadow|(?:&gt;|&amp;gt;)|curl)|\.ssh/id_\w+\b(?!\.pub)|\.aws/credentials|\.kube/config|\.docker/config\.json)|unshadow\s|find\s(?!/etc/apt).{0,120}(\.gpg|\.key|\.ovpn|\.p12|\.pem|\.pgp|id_dsa|id_rsa|shadow)|gcore|/proc/\d+/(mem|maps)</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>Password or key files of Linux are read or copied by a tool.</description>
+    <mitre>
+      <id>T1003.008</id>
+      <id>T1552.004</id>
+      <id>T1552.001</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,audit,">
+  <rule id="117562" level="11">
+    <if_sid>80700,92600</if_sid>
+    <regex type="pcre2">(?i)name="/etc/(shadow|gshadow)-?".*comm="(cat|cp|less|more|head|tail|grep|awk|vim?|nano|strings|dd|tee|scp|tar|sed|base64|xxd)"|comm="(cat|cp|less|more|head|tail|grep|awk|vim?|nano|strings|dd|tee|scp|tar|sed|base64|xxd)".*name="/etc/(shadow|gshadow)-?"|a\d+="[^"]*/?(id_dsa|id_ecdsa|id_ed25519|id_rsa)".*comm="(cat|cp|less|more|head|tail|grep|awk|vim?|nano|strings|dd|tee|scp|tar|sed|base64|xxd|find|curl)"|comm="(cat|cp|less|more|head|tail|grep|awk|vim?|nano|strings|dd|tee|scp|tar|sed|base64|xxd|find|curl)".*a\d+="[^"]*/?(id_dsa|id_ecdsa|id_ed25519|id_rsa)"|a0="find" (?!a1="/etc/apt).*a\d+="\*\.?(gpg|kdbx|key|ovpn|p12|pem|pgp)"</regex>
+    <description>Password or key files of Linux are read or copied by a tool.</description>
+    <mitre>
+      <id>T1003.008</id>
+      <id>T1552.004</id>
+      <id>T1552.001</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,audit,">
+  <rule id="117564" level="11">
+    <if_sid>80700,92600</if_sid>
+    <regex type="pcre2">proctitle=(7375646F00)?(2F7573722F(6C6F63616C2F)?)?(2F)?(7362696E2F|62696E2F)?(63617400|637000|6772657000|6865616400|6C65737300|6D6F726500|6E616E6F00|7461696C00|766900|76696D00)[0-9A-F]*(2F6574632F736861646F77|2F6574632F67736861646F77|69645F(727361|65643235353139)(?!2E707562))</regex>
+    <description>Password or key files of Linux are read or copied by a tool.</description>
+    <mitre>
+      <id>T1003.008</id>
+      <id>T1552.004</id>
+      <id>T1552.001</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 158 -->
+
+<!-- BEGIN enhanced rule 159: Protection, logging or firewall of a Linux computer is stopped
+     Why: auditd, rsyslog, SELinux, firewall and agents are stopped or removed.
+     Known false alarms: Maintenance. -->
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117580" level="10">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.commandLine" type="pcre2">(?i)(chkconfig|initctl|service|systemctl|update-rc\.d)\s(?=.{0,80}\b(disable|kill|mask|off|remove|stop)\b).{0,80}\b(auditd?|rsyslog|syslog-ng|sysmon|wazuh|ossec|falco|osquery|ufw|firewalld|nftables|iptables|apparmor|fail2ban|clamav|crowdsec|falcon|splunk|filebeat|auditbeat|cbagent|mysql|mariadb|postgres|docker|cron|atd|mdatp|sentinel)|setenforce\s+0|selinux\s*=\s*(disabled|permissive)|ufw\s+(disable|reset|stop)|iptables\s+(-F|--flush|-X|-P\s+\w+\s+ACCEPT)|nft\s+flush|auditctl\s+(-e\s*0|-D)|(killall|kill|pkill)\s.{0,60}(auditd|rsyslogd|syslog\w*|falco|osqueryd|wazuh\w*|ossec\w*|clamd|falcon\w*|sysmon|splunkd)|(apt-get|apt|dnf|dpkg|rpm|yum)\s.{0,40}(-e|erase|purge|remove)\s.{0,60}(auditd|clamav|falco|osquery|splunk|sysmon|wazuh)|aa-(complain|disable|teardown)|swapoff\s+-a</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>Protection, logging or firewall of a Linux computer is stopped.</description>
+    <mitre>
+      <id>T1562.001</id>
+      <id>T1489</id>
+      <id>T1562.004</id>
+      <id>T1562.012</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,audit,">
+  <rule id="117582" level="10">
+    <if_sid>80700,92600</if_sid>
+    <regex type="pcre2">(?i)type=(DAEMON_ABORT|DAEMON_END|SERVICE_STOP)\b.*(apparmor|auditd|clamav|falco|firewalld|osqueryd|rsyslog|splunk|sysmon|ufw|wazuh)|type=DAEMON_(END|ABORT)|comm="(systemctl|service)"(?=.*a\d+="(disable|kill|mask|stop)").*a\d+="(auditd?|rsyslog|syslog-ng|sysmon|wazuh|ossec|falco|osquery|ufw|firewalld|nftables|iptables|apparmor|fail2ban|clamav|crowdsec|falcon|splunk|filebeat|auditbeat|cbagent|mysql|mariadb|postgres|docker|cron|atd|mdatp|sentinel)|a\d+="(disable|mask|stop)"(?=.*comm="(systemctl|service)").*a\d+="(auditd?|rsyslog|syslog-ng|sysmon|wazuh|ossec|falco|osquery|ufw|firewalld|nftables|iptables|apparmor|fail2ban|clamav|crowdsec|falcon|splunk|filebeat|auditbeat|cbagent|mysql|mariadb|postgres|docker|cron|atd|mdatp|sentinel)|comm="(setenforce|auditctl)"|comm="ufw".*a\d+="(disable|reset)"</regex>
+    <description>Protection, logging or firewall of a Linux computer is stopped.</description>
+    <mitre>
+      <id>T1562.001</id>
+      <id>T1489</id>
+      <id>T1562.004</id>
+      <id>T1562.012</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,audit,">
+  <rule id="117584" level="10">
+    <if_sid>80700,92600</if_sid>
+    <regex type="pcre2">type=CONFIG_CHANGE .*op=(remove_rule|\"remove rule\"|remove_rule).*|proctitle=(7375646F00)?(2F7573722F(6C6F63616C2F)?)?(2F)?(7362696E2F|62696E2F)?(617564697463746C002D44|617564697463746C002D6500303030|73657276696365006175646974640073746F70|736574656E666F7263650030|73797374656D63746C0064697361626C6500617564697464|73797374656D63746C0073746F7000617564697464|73797374656D63746C0073746F700066616C636F|73797374656D63746C0073746F7000727379736C6F67|7566770064697361626C65)</regex>
+    <description>Protection, logging or firewall of a Linux computer is stopped.</description>
+    <mitre>
+      <id>T1562.001</id>
+      <id>T1489</id>
+      <id>T1562.004</id>
+      <id>T1562.012</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 159 -->
+
+<!-- BEGIN enhanced rule 160: Logs, history or time stamps are removed on Linux
+     Why: Traces are cleaned up.
+     Known false alarms: Log rotation by hand. -->
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117600" level="11">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.commandLine" type="pcre2">(?i)(rm|shred|unlink|truncate|(?:&gt;|&amp;gt;)|cat\s+/dev/null|echo).{0,120}(/var/log/?(\s|\*|$|;|\S*(audit|auth|btmp|cron|journal|kern|lastlog|messages|secure|syslog|wtmp))|\.bash_history|\.zsh_history|/var/spool/mail)|history\s+-c|unset\s+histfile|histfile\s*=\s*(/dev/null|\W*$)|histsize\s*=\s*0|ln\s.{0,40}/dev/null.{0,60}history|journalctl\s.{0,40}--vacuum-\w+[= ][01]\D|touch\s+(-\w*[trd]\w*|--reference|--date)\W</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>Logs, history or time stamps are removed on Linux.</description>
+    <mitre>
+      <id>T1070.002</id>
+      <id>T1070.003</id>
+      <id>T1070</id>
+      <id>T1070.006</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,audit,">
+  <rule id="117604" level="11">
+    <if_sid>80700,92600</if_sid>
+    <regex type="pcre2">(?i)a\d+="([^"]*(\.bash_history|\.zsh_history)|/var/log(/?|/\*|/[^"]*(audit|auth|btmp|cron|journal|kern|lastlog|messages|secure|syslog|wtmp)[^"]*))".*comm="(rm|shred|truncate|unlink)"|comm="(rm|shred|truncate|unlink)".*a\d+="([^"]*(\.bash_history|\.zsh_history)|/var/log(/?|/\*|/[^"]*(audit|auth|btmp|cron|journal|kern|lastlog|messages|secure|syslog|wtmp)[^"]*))"</regex>
+    <description>Logs, history or time stamps are removed on Linux.</description>
+    <mitre>
+      <id>T1070.002</id>
+      <id>T1070.003</id>
+      <id>T1070</id>
+      <id>T1070.006</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117606" level="11">
+    <if_sid>114403</if_sid>
+    <field name="sysmon.targetFilename" type="pcre2">(?i)^/var/log/(audit/|auth\.log|btmp|kern\.log|lastlog|messages|secure|syslog|wtmp)|\.bash_history$</field>
+    <field name="sysmon.image" type="pcre2">/(bash|dash|rm|shred|sh|truncate|unlink)$</field>
+    <description>Logs, history or time stamps are removed on Linux.</description>
+    <mitre>
+      <id>T1070.002</id>
+      <id>T1070.003</id>
+      <id>T1070</id>
+      <id>T1070.006</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 160 -->
+
+<!-- BEGIN enhanced rule 161: Disk, boot folder or whole folders are destroyed on Linux
+     Why: dd to disks, shred, rm without the root guard.
+     Known false alarms: Deleting old disks. -->
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117620" level="12">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.commandLine" type="pcre2">(?i)rm\s.{0,60}--no-preserve-root|rm\s+(-\w*[rf]\w*\s+)+(/\s*$|/\*|/(bin|boot|etc|home|lib|opt|root|usr|var)(/\*?)?\s*$)|\bshred\b\s|dd\s.{0,60}if=/dev/(zero|u?random|null).{0,120}of=/|mkfs(\.\w+)?\s.{0,60}/dev/|wipefs\s|(?:&gt;|&amp;gt;)\s*/dev/(hd|nvme|sd|vd)|echo\s+\w\s*(?:&gt;|&amp;gt;)\s*/proc/sysrq-trigger</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>Disk, boot folder or whole folders are destroyed on Linux.</description>
+    <mitre>
+      <id>T1485</id>
+      <id>T1561.001</id>
+      <id>T1561.002</id>
+      <id>T1529</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,audit,">
+  <rule id="117622" level="12">
+    <if_sid>80700,92600</if_sid>
+    <regex type="pcre2">(?i)comm="shred"|a\d+="--no-preserve-root"|comm="dd".*a\d+="of=/(?!dev/null)|a\d+="of=/(?!dev/null)[^"]*".*comm="dd"</regex>
+    <description>Disk, boot folder or whole folders are destroyed on Linux.</description>
+    <mitre>
+      <id>T1485</id>
+      <id>T1561.001</id>
+      <id>T1561.002</id>
+      <id>T1529</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117624" level="12">
+    <if_sid>114403</if_sid>
+    <field name="sysmon.targetFilename" type="pcre2">(?i)^/(boot|etc/(init\.d|profile\.d|ssl|systemd))/</field>
+    <field name="sysmon.image" type="pcre2">/(rm|shred)$</field>
+    <description>Disk, boot folder or whole folders are destroyed on Linux.</description>
+    <mitre>
+      <id>T1485</id>
+      <id>T1561.001</id>
+      <id>T1561.002</id>
+      <id>T1529</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,audit,">
+  <rule id="117626" level="12">
+    <if_sid>80700,92600</if_sid>
+    <regex type="pcre2">proctitle=(7375646F00)?(2F7573722F(6C6F63616C2F)?)?(2F)?(7362696E2F|62696E2F)?(736872656400)|proctitle=(7375646F00)?(2F7573722F(6C6F63616C2F)?)?(2F)?(7362696E2F|62696E2F)?(646400)[0-9A-F]*6F663D2F(?!6465762F6E756C6C)|proctitle=(7375646F00)?(2F7573722F(6C6F63616C2F)?)?(2F)?(7362696E2F|62696E2F)?(726D00)[0-9A-F]*2D2D6E6F2D70726573657276652D726F6F74</regex>
+    <description>Disk, boot folder or whole folders are destroyed on Linux.</description>
+    <mitre>
+      <id>T1485</id>
+      <id>T1561.001</id>
+      <id>T1561.002</id>
+      <id>T1529</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 161 -->
+
+<!-- BEGIN enhanced rule 162: File gets root rights, is made open for all or locked on Linux
+     Why: setuid bit, capabilities, 777 and the immutable flag.
+     Known false alarms: Installers that set the setuid bit. -->
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117640" level="10">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.commandLine" type="pcre2">(?i)chmod\s.{0,20}([ugoa]*\+\w*s|\b[4567][0-7]{3}\b)|setcap\s|chattr\s+.{0,10}[+-]\w*i|chmod\s.{0,20}(777|a\+rwx|\+x\s+/(dev/shm|tmp|var/tmp))|chown\s.{0,20}root\b.{0,60}(/tmp|/home|/var/tmp|/dev/shm|\.sh\b)|chmod\s+(\+x|[0-7]*7[0-7]*)\s+\S*/(dev/shm|tmp|var/tmp)/</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>File gets root rights, is made open for all or locked on Linux.</description>
+    <mitre>
+      <id>T1548.001</id>
+      <id>T1222.002</id>
+      <id>T1222</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,audit,">
+  <rule id="117642" level="10">
+    <if_sid>80700,92600</if_sid>
+    <regex type="pcre2">(?i)comm="(setcap|chattr)"|comm="chmod".*a\d+="([ugoa]*\+\w*s|[4567][0-7]{3}|0?777)"|a\d+="([ugoa]*\+\w*s|[4567][0-7]{3}|0?777)".*comm="chmod"|a0="chown" a1="root[^"]*" a\d+="/?(dev/shm|home|tmp|var/tmp)/</regex>
+    <description>File gets root rights, is made open for all or locked on Linux.</description>
+    <mitre>
+      <id>T1548.001</id>
+      <id>T1222.002</id>
+      <id>T1222</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,audit,">
+  <rule id="117644" level="10">
+    <if_sid>80700,92600</if_sid>
+    <regex type="pcre2">proctitle=(7375646F00)?(2F7573722F(6C6F63616C2F)?)?(2F)?(7362696E2F|62696E2F)?(63686174747200|63686D6F64002B73|63686D6F64002B78002F746D70|63686D6F640034373535|63686D6F640036373535|63686D6F6400373737|63686D6F6400612B73|63686D6F6400672B73|63686D6F6400752B73|73657463617000)</regex>
+    <description>File gets root rights, is made open for all or locked on Linux.</description>
+    <mitre>
+      <id>T1548.001</id>
+      <id>T1222.002</id>
+      <id>T1222</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 162 -->
+
+<!-- BEGIN enhanced rule 163: Text from the network or hidden text is given straight to a shell on Linux
+     Why: curl or wget into sh, or base64 decoded into sh.
+     Known false alarms: Installers of developer tools (rustup, docker, nvm). -->
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117660" level="11">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.commandLine" type="pcre2">(?i)(curl|wget)\s.{0,300}\|\s*(sudo\s+)?\S*\b(ba|da|k|z)?sh\b|base64\s+(--decode|-d|-D).{0,80}\|\s*\S*(sh|python\w*|perl)\b|(curl|wget)\s.{0,300}(;|(?:&amp;|&amp;amp;)(?:&amp;|&amp;amp;)|&amp;amp;&amp;amp;)\s*(\./|bash|chmod|sh)|(curl|wget)\s.{0,200}\s(-o|-O|--output\S*|-P)\s*\S*/(dev/shm|tmp|var/tmp)/|\bxxd\s+-r.{0,60}\|\s*sh|echo\s.{0,300}\|\s*base64\s+(--decode|-d|-D)\s*(\||(?:&gt;|&amp;gt;))</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>Text from the network or hidden text is given straight to a shell on Linux.</description>
+    <mitre>
+      <id>T1059.004</id>
+      <id>T1105</id>
+      <id>T1027</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 163 -->
+
+<!-- BEGIN enhanced rule 164: Program is run from a memory or temporary folder on Linux
+     Why: /dev/shm and /tmp are open for everyone.
+     Known false alarms: Installers unpack into /tmp; /dev/shm is rarer. -->
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117680" level="10">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.image" type="pcre2">^/(dev/shm|run/shm|var/run|run/user/\d+)/|^/memfd:|^/proc/self/fd|/tmp/\.[^/]+|^/var/tmp/\.</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>Program is run from a memory or temporary folder on Linux.</description>
+    <mitre>
+      <id>T1059</id>
+      <id>T1036</id>
+      <id>T1564</id>
+      <id>T1620</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117682" level="10">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.commandLine" type="pcre2">(?i)\S*sh\s+/(dev/shm|tmp|var/tmp)/\S+|^\W*(/dev/shm|/run/shm)/</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>Program is run from a memory or temporary folder on Linux.</description>
+    <mitre>
+      <id>T1059</id>
+      <id>T1036</id>
+      <id>T1564</id>
+      <id>T1620</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,audit,">
+  <rule id="117684" level="10">
+    <if_sid>80700,92600</if_sid>
+    <regex type="pcre2">(?i)exe="/(dev/shm|memfd:|run/shm)|syscall=319\b</regex>
+    <description>Program is run from a memory or temporary folder on Linux.</description>
+    <mitre>
+      <id>T1059</id>
+      <id>T1036</id>
+      <id>T1564</id>
+      <id>T1620</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 164 -->
+
+<!-- BEGIN enhanced rule 165: Web server, database or Java service starts a shell on Linux
+     Why: Typical after a break in through a web page.
+     Known false alarms: Web applications that call shell tools; name them. Left out by words: usual calls of build and mail tools. An attacker who copies these words lowers the alarm to level 5, see rule 119760. -->
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117700" level="11">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.parentImage" type="pcre2">(?i)/(httpd|apache2|nginx|php-fpm[\d.]*|php[\d.]*|php-cgi|java|node|postgres|mysqld|mariadbd|redis-server|tomcat\w*|caddy|uwsgi|gunicorn|ruby[\d.]*|ruby_executable_hooks|puma|unicorn|lighttpd|jsvc|dotnet|next-server|mongod|beam\.smp|gs|zabbix_server)$|next-server</field>
+    <field name="sysmon.image" type="pcre2">/((ba|c|da|k|z)?sh|bash|whoami|id|curl|wget|nc|ncat|python[\d.]*|perl|uname|cat|busybox)$</field>
+    <field name="sysmon.commandLine" type="pcre2" negate="yes">(?i)(node_modules|npm|git\s|gradle|sendmail|convert|ldconfig|uname -p|which\s)</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>Web server, database or Java service starts a shell on Linux.</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1505.003</id>
+      <id>T1059.004</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 165 -->
+
+<!-- BEGIN enhanced rule 166: Second root account is made, or the password file is written by hand
+     Why: User number 0 means root, whatever the name says.
+     Known false alarms: None known. -->
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117720" level="10">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.commandLine" type="pcre2">(?i)(adduser|useradd|usermod)\s.{0,100}(-u\s*0\b|--uid[ =]0\b|-o\b|--non-unique)|(echo|printf|sed|tee)\s.{0,200}/etc/passwd\b|chpasswd</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>Second root account is made, or the password file is written by hand.</description>
+    <mitre>
+      <id>T1136.001</id>
+      <id>T1098</id>
+      <id>T1548</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,audit,">
+  <rule id="117722" level="10">
+    <if_sid>80700,92600</if_sid>
+    <regex type="pcre2">(?i)a0="(adduser|useradd|usermod)".*(a\d+="(-u|--uid)" a\d+="0"|a\d+="(-o|--non-unique|--uid=0|-ou)")|comm="chpasswd"</regex>
+    <description>Second root account is made, or the password file is written by hand.</description>
+    <mitre>
+      <id>T1136.001</id>
+      <id>T1098</id>
+      <id>T1548</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 166 -->
+
+<!-- BEGIN enhanced rule 171: Account is created or changed on Linux
+     Why: Useful in a search, too common for an alarm.
+     Known false alarms: Every set up of a computer or package. -->
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117820" level="5">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.commandLine" type="pcre2">(?i)^\S*(adduser|groupadd|passwd|useradd|userdel|usermod)\s</field>
+    <field name="sysmon.commandLine" type="pcre2" negate="yes">(?i)--system|\s-r\s</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>Account is created or changed on Linux.</description>
+    <mitre>
+      <id>T1136.001</id>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,audit,">
+  <rule id="117822" level="5">
+    <if_sid>80700,92600</if_sid>
+    <regex type="pcre2">(?i)comm="(adduser|useradd|userdel|usermod)"|type=(ADD_USER|DEL_USER)\b</regex>
+    <description>Account is created or changed on Linux.</description>
+    <mitre>
+      <id>T1136.001</id>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 171 -->
+
+<!-- BEGIN enhanced rule 167: Account, network or system data is asked for by several known tools on Linux
+     Why: First steps after a break in. One command alone is weak, so the level is low.
+     Known false alarms: Admins and monitoring; keep it low or switch it off on admin computers. -->
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117740" level="5">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.image" type="pcre2">/(arp-scan|arp|dmidecode|finger|firewall-cmd|fping|getent|hostnamectl|ifconfig|iwconfig|lastlog|last|lsblk|lscpu|lsmod|lspci|nbtscan|netstat|nmap|route|rpcclient|showmount|smbclient|ss|tcpdump|traceroute|whoami|who|w|xclip|xsel)$</field>
+    <field name="sysmon.parentImage" type="pcre2">/((ba|da|k|z)?sh|python[\d.]*|perl|sudo)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>Account, network or system data is asked for by several known tools on Linux.</description>
+    <mitre>
+      <id>T1016</id>
+      <id>T1033</id>
+      <id>T1082</id>
+      <id>T1087.001</id>
+      <id>T1049</id>
+      <id>T1083</id>
+      <id>T1018</id>
+      <id>T1518.001</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117742" level="5">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.commandLine" type="pcre2">(?i)cat\s.{0,40}/etc/(exports|fstab|group|hosts|issue|os-release|passwd|resolv\.conf)|find\s.{0,60}-perm\s+-?[ug/0-9]|linpeas|linenum|linux-exploit|lse\.sh|pspy|getcap\s+-r|sudo\s+-l\b</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>Account, network or system data is asked for by several known tools on Linux.</description>
+    <mitre>
+      <id>T1016</id>
+      <id>T1033</id>
+      <id>T1082</id>
+      <id>T1087.001</id>
+      <id>T1049</id>
+      <id>T1083</id>
+      <id>T1018</id>
+      <id>T1518.001</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,audit,">
+  <rule id="117744" level="5">
+    <if_sid>80700,92600</if_sid>
+    <regex type="pcre2">(?i)comm="(arp|firewall-cmd|getcap|ifconfig|lsmod|netstat|nmap|route|ss|tcpdump|whoami|xclip)"|a\d+="-perm"|a\d+="sudo".*a\d+="-l"</regex>
+    <description>Account, network or system data is asked for by several known tools on Linux.</description>
+    <mitre>
+      <id>T1016</id>
+      <id>T1033</id>
+      <id>T1082</id>
+      <id>T1087.001</id>
+      <id>T1049</id>
+      <id>T1083</id>
+      <id>T1018</id>
+      <id>T1518.001</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 167 -->
+
+<!-- BEGIN enhanced rule 168: Container is started in a way that opens the host
+     Why: Privileged mode or the root folder of the host inside of a container.
+     Known false alarms: Monitoring containers. -->
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117760" level="11">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.commandLine" type="pcre2">(?i)(ctr|docker|nerdctl|podman)\s.{0,60}\brun\b.{0,200}(--privileged|-v\s+/:|--pid=host|--volume=?\s*/:|/var/run/docker\.sock)|nsenter\s.{0,60}(-t\s*1\b|--target)|kubectl\s.{0,120}privileged</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>Container is started in a way that opens the host.</description>
+    <mitre>
+      <id>T1611</id>
+      <id>T1610</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 168 -->
+
+<!-- BEGIN enhanced rule 170: Login module of Linux (PAM) is changed
+     Why: A changed module lets the attacker in with his own password.
+     Known false alarms: Updates of the system by dpkg or rpm (left out). -->
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="117800" level="12">
+    <if_sid>114402</if_sid>
+    <field name="sysmon.image" type="pcre2" negate="yes">/(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$|/(dpkg|rpm|apt\w*|dnf|yum|pam-auth-update)$</field>
+    <field name="sysmon.targetFilename" type="pcre2">(?i)/security/pam_\w+\.so$|^/etc/pam\.d/</field>
+    <description>Login module of Linux (PAM) is changed.</description>
+    <mitre>
+      <id>T1556.003</id>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,linux,audit,">
+  <rule id="117802" level="12">
+    <if_sid>80700,92600</if_sid>
+    <regex type="pcre2">(?i)^(?!.*comm="(apt|dnf|dpkg|rpm|yum)).*name="[^"]*(/security/pam_\w+\.so|/etc/pam\.d/[^"]*)".*nametype=(CREATE|DELETE)</regex>
+    <description>Login module of Linux (PAM) is changed.</description>
+    <mitre>
+      <id>T1556.003</id>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 170 -->
+
+<!-- BEGIN enhanced rule 251: Login to a Linux server with a name that looks like a password
+     Why: People type the password into the name field, it then stands in the logs.
+     Known false alarms: Random names of scanners. -->
+<group name="enhanced,linux,">
+  <rule id="119420" level="10">
+    <if_sid>5710</if_sid>
+    <regex type="pcre2">(?i)invalid user (?=\S*[A-Z])(?=\S*[a-z])(?=\S*\d)\S{10,}</regex>
+    <description>Login to a Linux server with a name that looks like a password.</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 251 -->
+
+<!-- BEGIN enhanced rule 267: Looks like a known harmless case of: A kernel module is loaded or removed by hand
+     Why: Rule block 153 leaves out calls that only list modules, known by words only. So that nothing vanishes, it is noted here.
+     Known false alarms: Mostly harmless. An attacker who copies these words gets this level 5 instead of level 10. -->
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="119740" level="5">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.image" type="pcre2">/(insmod|kmod|modprobe|rmmod)$</field>
+    <field name="sysmon.parentImage" type="pcre2">/(ba|da|z)?sh$|/sudo$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>Looks like a known harmless case of: A kernel module is loaded or removed by hand.</description>
+    <mitre>
+      <id>T1547.006</id>
+      <id>T1014</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 267 -->
+
+<!-- BEGIN enhanced rule 268: Looks like a known harmless case of: Web server, database or Java service starts a shell on Linux
+     Why: Rule block 165 leaves out usual calls of build and mail tools, known by words only. So that nothing vanishes, it is noted here.
+     Known false alarms: Mostly harmless. An attacker who copies these words gets this level 5 instead of level 11. -->
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="119760" level="5">
+    <if_sid>114401</if_sid>
+    <field name="sysmon.parentImage" type="pcre2">(?i)/(httpd|apache2|nginx|php-fpm[\d.]*|php[\d.]*|php-cgi|java|node|postgres|mysqld|mariadbd|redis-server|tomcat\w*|caddy|uwsgi|gunicorn|ruby[\d.]*|ruby_executable_hooks|puma|unicorn|lighttpd|jsvc|dotnet|next-server|mongod|beam\.smp|gs|zabbix_server)$|next-server</field>
+    <field name="sysmon.image" type="pcre2">/((ba|c|da|k|z)?sh|bash|whoami|id|curl|wget|nc|ncat|python[\d.]*|perl|uname|cat|busybox)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <description>Looks like a known harmless case of: Web server, database or Java service starts a shell on Linux.</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1505.003</id>
+      <id>T1059.004</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 268 -->

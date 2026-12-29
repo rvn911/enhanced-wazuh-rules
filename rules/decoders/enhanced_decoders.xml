@@ -1,0 +1,71 @@
+<!-- Sysmon for Linux, as it arrives through syslog. Standard Wazuh 4.14 has no decoder for it. -->
+<decoder name="enhanced-sysmon-linux">
+  <program_name>^sysmon</program_name>
+  <prematch>Linux-Sysmon</prematch>
+</decoder>
+
+<decoder name="enhanced-sysmon-linux-field">
+  <parent>enhanced-sysmon-linux</parent>
+  <regex type="pcre2">\<EventID\>(\d+)\</EventID\></regex>
+  <order>sysmon.eventID</order>
+</decoder>
+
+<decoder name="enhanced-sysmon-linux-field">
+  <parent>enhanced-sysmon-linux</parent>
+  <regex type="pcre2">\<Data Name="Image"\>([^\<]+)\</Data\></regex>
+  <order>sysmon.image</order>
+</decoder>
+
+<decoder name="enhanced-sysmon-linux-field">
+  <parent>enhanced-sysmon-linux</parent>
+  <regex type="pcre2">\<Data Name="CommandLine"\>([^\<]+)\</Data\></regex>
+  <order>sysmon.commandLine</order>
+</decoder>
+
+<decoder name="enhanced-sysmon-linux-field">
+  <parent>enhanced-sysmon-linux</parent>
+  <regex type="pcre2">\<Data Name="CurrentDirectory"\>([^\<]+)\</Data\></regex>
+  <order>sysmon.currentDirectory</order>
+</decoder>
+
+<decoder name="enhanced-sysmon-linux-field">
+  <parent>enhanced-sysmon-linux</parent>
+  <regex type="pcre2">\<Data Name="User"\>([^\<]+)\</Data\></regex>
+  <order>sysmon.user</order>
+</decoder>
+
+<decoder name="enhanced-sysmon-linux-field">
+  <parent>enhanced-sysmon-linux</parent>
+  <regex type="pcre2">\<Data Name="ParentImage"\>([^\<]+)\</Data\></regex>
+  <order>sysmon.parentImage</order>
+</decoder>
+
+<decoder name="enhanced-sysmon-linux-field">
+  <parent>enhanced-sysmon-linux</parent>
+  <regex type="pcre2">\<Data Name="ParentCommandLine"\>([^\<]+)\</Data\></regex>
+  <order>sysmon.parentCommandLine</order>
+</decoder>
+
+<decoder name="enhanced-sysmon-linux-field">
+  <parent>enhanced-sysmon-linux</parent>
+  <regex type="pcre2">\<Data Name="TargetFilename"\>([^\<]+)\</Data\></regex>
+  <order>sysmon.targetFilename</order>
+</decoder>
+
+<decoder name="enhanced-sysmon-linux-field">
+  <parent>enhanced-sysmon-linux</parent>
+  <regex type="pcre2">\<Data Name="DestinationIp"\>([^\<]+)\</Data\></regex>
+  <order>sysmon.destinationIp</order>
+</decoder>
+
+<decoder name="enhanced-sysmon-linux-field">
+  <parent>enhanced-sysmon-linux</parent>
+  <regex type="pcre2">\<Data Name="DestinationPort"\>([^\<]+)\</Data\></regex>
+  <order>sysmon.destinationPort</order>
+</decoder>
+
+<decoder name="enhanced-sysmon-linux-field">
+  <parent>enhanced-sysmon-linux</parent>
+  <regex type="pcre2">\<Data Name="SourceIp"\>([^\<]+)\</Data\></regex>
+  <order>sysmon.sourceIp</order>
+</decoder>

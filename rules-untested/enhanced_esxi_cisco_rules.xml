@@ -1,0 +1,146 @@
+<!-- Enhanced Wazuh Standard Rules: VMware ESXi and Cisco. For Wazuh 4.14, not for Wazuh 5. Licence: GPL 2.0.
+     Rule numbers lie between 114400 and 119999.
+     UNTESTED: there was no quiet everyday data for these systems. Expect false alarms, begin on a test Wazuh.
+     Take one rule back: delete its block from BEGIN to END, run wazuh-analysisd -t, restart. -->
+
+<group name="enhanced,network,">
+  <rule id="114410" level="0">
+    <regex type="pcre2">(?i)(shell\[\d+\]: \[\w+\]:|(hostd|vobd|esxcli|vpxa)\[\d+\]:|vmkwarning:)</regex>
+    <description>VMware ESXi: messages grouped.</description>
+  </rule>
+  <rule id="114411" level="0">
+    <regex type="pcre2">%(ASA|FTD|PARSER|SYS|AAA)-\d-\w+:</regex>
+    <description>Cisco: messages grouped.</description>
+  </rule>
+</group>
+
+<!-- BEGIN enhanced rule 240: VMware ESXi: protection of the server is lowered
+     Why: Firewall, audit records, log target, lock down, signed programs.
+     Known false alarms: Maintenance of the server. -->
+<group name="enhanced,vmware,esxi,">
+  <rule id="119200" level="12">
+    <if_sid>114410</if_sid>
+    <regex type="pcre2">(?i)esxcli\s+network\s+firewall\s+(set\s.{0,40}(-e|--enabled)[ =]f|unload)|esxcli\s+system\s+auditrecords\s+(local|remote)\s+disable|esxcli\s+system\s+settings\s+encryption\s+set|esxcli\s+software\s+(acceptance\s+set|vib\s+install.{0,100}(force|no-sig-check))|esxcli\s+system\s+syslog\s+config\s+set|lockdownmode\.disabled|Syslog\.global\.logHost', value|execinstalledonly.{0,20}(0|false)</regex>
+    <description>VMware ESXi: protection of the server is lowered.</description>
+    <mitre>
+      <id>T1562.001</id>
+      <id>T1562.003</id>
+      <id>T1562.004</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 240 -->
+
+<!-- BEGIN enhanced rule 241: VMware ESXi: command line access is switched on
+     Why: Shell or SSH, needed before nearly every attack on these servers.
+     Known false alarms: Support cases. -->
+<group name="enhanced,vmware,esxi,">
+  <rule id="119220" level="10">
+    <if_sid>114410</if_sid>
+    <regex type="pcre2">(?i)vob\.user\.(dcui|esxishell|ssh)\.enabled|ESXi Shell for the host \S+ has been enabled|SSH (access )?(for the host \S+ )?has been enabled</regex>
+    <description>VMware ESXi: command line access is switched on.</description>
+    <mitre>
+      <id>T1021</id>
+      <id>T1021.004</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 241 -->
+
+<!-- BEGIN enhanced rule 242: VMware ESXi: account is added, removed or made administrator
+     Why: Local accounts are outside of the company directory.
+     Known false alarms: Set up of the server. -->
+<group name="enhanced,vmware,esxi,">
+  <rule id="119240" level="11">
+    <if_sid>114410</if_sid>
+    <regex type="pcre2">(?i)esxcli\s+system\s+(account\s+(add|remove|set)|permission\s+(set|unset))</regex>
+    <description>VMware ESXi: account is added, removed or made administrator.</description>
+    <mitre>
+      <id>T1098</id>
+      <id>T1136.001</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 242 -->
+
+<!-- BEGIN enhanced rule 243: VMware ESXi: shell command as used in attacks
+     Why: Reverse shell, password files, stop of all machines, files made executable.
+     Known false alarms: Rare support work. -->
+<group name="enhanced,vmware,esxi,">
+  <rule id="119260" level="12">
+    <if_sid>114410</if_sid>
+    <regex type="pcre2">(?i)shell\[\d+\]: \[\w+\]:.*(/dev/tcp/|\bnc\b.*-e|mkfifo|/etc/(passwd|security/|shadow)|vcdb\.properties|vm\s+process\s+kill|vim-cmd\s+vmsvc/(power\.off|snapshot\.removeall)|chmod\s+\+x|\.vmdk|wget|curl|python|openssl|auto-?backup)</regex>
+    <description>VMware ESXi: shell command as used in attacks.</description>
+    <mitre>
+      <id>T1059.004</id>
+      <id>T1003.008</id>
+      <id>T1486</id>
+      <id>T1489</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 243 -->
+
+<!-- BEGIN enhanced rule 244: VMware ESXi: root logs in directly
+     Why: Work should go through vCenter with named accounts.
+     Known false alarms: Small sites without vCenter: switch it off. -->
+<group name="enhanced,vmware,esxi,">
+  <rule id="119280" level="9">
+    <if_sid>114410</if_sid>
+    <regex type="pcre2">(?i)User root@(?!127\.)\S+ logged in as</regex>
+    <description>VMware ESXi: root logs in directly.</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 244 -->
+
+<!-- BEGIN enhanced rule 245: VMware ESXi: disk of a machine is downloaded
+     Why: A copied disk holds all data and passwords of the machine.
+     Known false alarms: Backup tools; name their address. -->
+<group name="enhanced,vmware,esxi,">
+  <rule id="119300" level="10">
+    <if_sid>114410</if_sid>
+    <regex type="pcre2">(?i)File download from path '[^']*\.(nvram|vmdk|vmem|vmsn)'</regex>
+    <description>VMware ESXi: disk of a machine is downloaded.</description>
+    <mitre>
+      <id>T1005</id>
+      <id>T1567</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 245 -->
+
+<!-- BEGIN enhanced rule 246: VMware ESXi: clock is set to a far away date
+     Why: Hides the true time of an attack.
+     Known false alarms: First start without time server. -->
+<group name="enhanced,vmware,esxi,">
+  <rule id="119320" level="9">
+    <if_sid>114410</if_sid>
+    <regex type="pcre2">(?i)NTPClock: \d+: system clock stepped to .{0,60}delta \d{6,}</regex>
+    <description>VMware ESXi: clock is set to a far away date.</description>
+    <mitre>
+      <id>T1070</id>
+      <id>T1070.006</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 246 -->
+
+<!-- BEGIN enhanced rule 250: Cisco firewall or router: logging is switched off or an account is made
+     Why: Commands that an attacker uses on the device.
+     Known false alarms: Network team at work. -->
+<group name="enhanced,network,">
+  <rule id="119400" level="11">
+    <if_sid>4715,4716,4721,114411</if_sid>
+    <regex type="pcre2">(?i)%(AAA|ASA|FTD|PARSER|SYS)\S*:.*(executed the '?|logged command:\s*|cmd:\s*'?)(no logging|logging disable|no aaa|username \S+.*(password|privilege|secret)|copy .{0,60}(ftp|http|scp|tftp)|clear logg\w*|snmp-server community|no snmp|tunnel|monitor session|capture )</regex>
+    <description>Cisco firewall or router: logging is switched off or an account is made.</description>
+    <mitre>
+      <id>T1562</id>
+      <id>T1098</id>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 250 -->

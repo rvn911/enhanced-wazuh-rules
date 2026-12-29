@@ -1,0 +1,180 @@
+<!-- Enhanced Wazuh Standard Rules: loud standard rules made calm. Own rules, children of the standard rules.
+     Leave this file out and the standard rules answer as before; no other file needs it. -->
+
+<!-- BEGIN rule 119900
+     Why: Standard rule 92213 has level 15 for every installer; this keeps a high level for the writers that matter.
+     What it could hide: None known. -->
+<group name="enhanced,windows,calm,">
+  <rule id="119900" level="12">
+    <if_sid>92213</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\.(exe|com|dll|vbs|js|bat|cmd|pif|wsh|ps1|msi|vbe|jse|msix\w*|ps1xml)$</field>
+    <field name="win.eventdata.targetFilename" type="pcre2" negate="yes">(?i)__PSScriptPolicyTest_|\\\\[0-9a-f-]{36}\\\\(\w+Provider|Dism\w+|FolderProvider|LogProvider)\.(dll|exe)$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\\\(winword|excel|powerpnt|outlook|onenote|mspub|visio|wscript|cscript|mshta|powershell|pwsh|cmd|certutil|bitsadmin|curl|rundll32|regsvr32|wmiprvse|w3wp|sqlservr)\.exe$</field>
+    <description>Program or script is written to the temporary folder by Office, a script host or a Windows tool: $(win.eventdata.image).</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END rule 119900 -->
+
+<!-- BEGIN rule 119901
+     Why: Every installer and browser does it. Level 8 in place of 15.
+     What it could hide: An unknown program that drops another one now has level 8, not 15. -->
+<group name="enhanced,windows,calm,">
+  <rule id="119901" level="8">
+    <if_sid>92213</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\.(exe|com|dll|vbs|js|bat|cmd|pif|wsh|ps1|msi|vbe|jse|msix\w*|ps1xml)$</field>
+    <field name="win.eventdata.targetFilename" type="pcre2" negate="yes">(?i)__PSScriptPolicyTest_</field>
+    <description>Program or script is written to the temporary folder: $(win.eventdata.targetFilename).</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END rule 119901 -->
+
+<!-- BEGIN rule 119902
+     Why: The pattern of the standard rule has no end, so .json counts as .js.
+     What it could hide: A program with an extra ending in its name. -->
+<group name="enhanced,windows,calm,">
+  <rule id="119902" level="3">
+    <if_sid>92213,92204,92201</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2" negate="yes">(?i)\.(exe|com|dll|vbs|js|bat|cmd|pif|wsh|ps1|msi|vbe|lnk|jse|jsx|msix\w*|ps1xml|wsf)$</field>
+    <description>File in the temporary folder with a name that only looks like a program, for example .json or .exe.log.</description>
+  </rule>
+</group>
+<!-- END rule 119902 -->
+
+<!-- BEGIN rule 119903
+     Why: Happens at each start of PowerShell.
+     What it could hide: A script that PowerShell itself writes with exactly this form of name. -->
+<group name="enhanced,windows,calm,">
+  <rule id="119903" level="3">
+    <if_sid>92213,92201</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\\\__PSScriptPolicyTest_\w{8}\.\w{3}\.ps1$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)^C:\\\\(Windows\\\\(System32|SysWOW64)\\\\(WindowsPowerShell\\\\v1\.0\\\\powershell(_ise)?|ServerManager|wsmprovhost|dsac)|Program Files\\\\PowerShell\\\\\d+\\\\pwsh)\.exe$</field>
+    <description>PowerShell tests the script policy with an empty file.</description>
+  </rule>
+</group>
+<!-- END rule 119903 -->
+
+<!-- BEGIN rule 119904
+     Why: Most programs look at Explorer; without write rights nothing can be put into it. The right to start programs in its name (0x80) stays loud.
+     What it could hide: A program that opens it twice, the second time over a copied handle. -->
+<group name="enhanced,windows,calm,">
+  <rule id="119904" level="3">
+    <if_sid>92910</if_sid>
+    <field name="win.eventdata.grantedAccess" type="pcre2">(?i)^0x([0-9a-f]*[0145][0-9a-f]|[0-9a-f]*[0-7][0-7]|[0-9a-f])$</field>
+    <description>Explorer is opened without the right to change its memory.</description>
+  </rule>
+</group>
+<!-- END rule 119904 -->
+
+<!-- BEGIN rule 119905
+     Why: Happens at each logon.
+     What it could hide: Code already inside of one of these parts. -->
+<group name="enhanced,windows,calm,">
+  <rule id="119905" level="3">
+    <if_sid>92910</if_sid>
+    <field name="win.eventdata.sourceImage" type="pcre2">(?i)^C:\\\\Windows\\\\(System32|SysWOW64)\\\\(csrss|svchost|lsass|userinit|winlogon|msiexec)\.exe$</field>
+    <description>Explorer is opened by a part of Windows.</description>
+  </rule>
+</group>
+<!-- END rule 119905 -->
+
+<!-- BEGIN rule 119906
+     Why: Sysmon opens every program with all rights. Only the program in the Windows folder counts. Process Explorer stays loud, because it runs from any folder.
+     What it could hide: An attacker who already has the rights to replace a file in the Windows folder. -->
+<group name="enhanced,windows,calm,">
+  <rule id="119906" level="3">
+    <if_sid>92910</if_sid>
+    <field name="win.eventdata.sourceImage" type="pcre2">(?i)^C:\\\\Windows\\\\Sysmon(64)?\.exe$</field>
+    <description>Explorer is opened by Sysmon.</description>
+  </rule>
+</group>
+<!-- END rule 119906 -->
+
+<!-- BEGIN rule 119907
+     Why: Thousands of times with each update.
+     What it could hide: None known. -->
+<group name="enhanced,windows,calm,">
+  <rule id="119907" level="3">
+    <if_sid>60112</if_sid>
+    <field name="win.eventdata.processName" type="pcre2">(?i)^C:\\\\Windows\\\\(WinSxS\\\\.*\\\\TiWorker|System32\\\\poqexec|servicing\\\\TrustedInstaller)\.exe$</field>
+    <description>Windows Update sets the audit entries of its files.</description>
+  </rule>
+</group>
+<!-- END rule 119907 -->
+
+<!-- BEGIN rule 119908
+     Why: Daily work of Windows.
+     What it could hide: Code put into one of these programs. -->
+<group name="enhanced,windows,calm,">
+  <rule id="119908" level="3">
+    <if_sid>92151</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)^C:\\\\Windows\\\\(Microsoft\.NET\\\\Framework(64)?\\\\v[\d.]+\\\\(mscorsvw|ngen)|System32\\\\(ServerManager|dsac|mmc))\.exe$</field>
+    <description>PowerShell library is loaded by the .NET compiler or a console of Windows.</description>
+  </rule>
+</group>
+<!-- END rule 119908 -->
+
+<!-- BEGIN rule 119909
+     Why: Happens at each start of these parts.
+     What it could hide: Code put into one of these programs. -->
+<group name="enhanced,windows,calm,">
+  <rule id="119909" level="3">
+    <if_sid>92153</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)^C:\\\\Windows\\\\((System32|SysWOW64)\\\\(backgroundTaskHost|svchost|RuntimeBroker|SearchProtocolHost|OpenWith|lsass|taskhostw|sihost|ApplicationFrameHost|LogonUI|runonce)\.exe$|SystemApps\\\\|ImmersiveControlPanel\\\\|explorer\.exe$)</field>
+    <description>Library of the password store is loaded by a part of Windows.</description>
+  </rule>
+</group>
+<!-- END rule 119909 -->
+
+<!-- BEGIN rule 119910
+     Why: Installers do it. Ordinary users cannot write there.
+     What it could hide: A harmful short cut put there with admin rights. -->
+<group name="enhanced,windows,calm,">
+  <rule id="119910" level="3">
+    <if_sid>92207</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)^C:\\\\Users\\\\Public\\\\Desktop\\\\[^\\]+\.lnk(~RF[0-9a-f]+\.TMP)?$</field>
+    <description>Short cut is put on the common desktop.</description>
+  </rule>
+</group>
+<!-- END rule 119910 -->
+
+<!-- BEGIN rule 119911
+     Why: Happens at each update of OneDrive.
+     What it could hide: Every program of the user can write to this folder. So the level goes down from 15 to 7 only and the alarm stays. -->
+<group name="enhanced,windows,calm,">
+  <rule id="119911" level="7">
+    <if_sid>92309</if_sid>
+    <field name="win.eventdata.details" type="pcre2">(?i)^\W*C:\\\\Users\\\\[^\\]+\\\\AppData\\\\Local\\\\Microsoft\\\\OneDrive\\\\</field>
+    <description>OneDrive registers its parts in the user's folder.</description>
+  </rule>
+</group>
+<!-- END rule 119911 -->
+
+<!-- BEGIN rule 119912
+     Why: Happens at each logon.
+     What it could hide: None known. -->
+<group name="enhanced,windows,calm,">
+  <rule id="119912" level="3">
+    <if_sid>92403</if_sid>
+    <field name="win.eventdata.sourceImage" type="pcre2">(?i)^C:\\\\Windows\\\\System32\\\\csrss\.exe$</field>
+    <description>Session part of Windows starts a thread in the logon service.</description>
+  </rule>
+</group>
+<!-- END rule 119912 -->
+
+<!-- BEGIN rule 119913
+     Why: Happens when apps are installed or updated.
+     What it could hide: A service that opens the firewall. -->
+<group name="enhanced,windows,calm,">
+  <rule id="119913" level="3">
+    <if_sid>67006,67007,67008</if_sid>
+    <field name="win.eventdata.modifyingApplication" type="pcre2">(?i)^C:\\\\Windows\\\\(System32\\\\(svchost|oobe\\\\Setup)|WinSxS\\\\.*\\\\TiWorker)\.exe$</field>
+    <description>Windows itself adds, changes or deletes a firewall rule.</description>
+  </rule>
+</group>
+<!-- END rule 119913 -->

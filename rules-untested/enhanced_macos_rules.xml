@@ -1,0 +1,22 @@
+<!-- Enhanced Wazuh Standard Rules: macOS, over osquery. For Wazuh 4.14, not for Wazuh 5. Licence: GPL 2.0.
+     Rule numbers lie between 114400 and 119999.
+     UNTESTED: there was no quiet everyday data for these systems. Expect false alarms, begin on a test Wazuh.
+     Take one rule back: delete its block from BEGIN to END, run wazuh-analysisd -t, restart. -->
+
+
+<!-- BEGIN enhanced rule 169: macOS script asks for a password, reads the key chain or starts a shell
+     Why: Thieves on macOS work with osascript.
+     Known false alarms: Few installers use osascript. -->
+<group name="enhanced,macos,osquery,">
+  <rule id="117780" level="11">
+    <if_sid>24000,24010</if_sid>
+    <regex type="pcre2">(?i)osascript.{0,400}(do shell script|display dialog|hidden answer|javascript|-l\s|curl|activate|with administrator)|security\s+(dump-keychain|find-generic-password|find-internet-password|unlock-keychain)|dscl\s.{0,40}(-append|-create|authonly)|csrutil\s+disable|spctl\s.{0,20}--(master|global)-disable|xattr\s.{0,30}com\.apple\.quarantine|launchctl\s+(bootstrap|load|submit)|tmutil\s+(disable|delete)|kextload|socat\s.{0,200}(exec:|tcp)|(rm|srm)\s.{0,60}(/private/var|/var/log|\.bash_history|\.zsh_history)</regex>
+    <description>macOS script asks for a password, reads the key chain or starts a shell.</description>
+    <mitre>
+      <id>T1059.002</id>
+      <id>T1555.001</id>
+      <id>T1056.002</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 169 -->

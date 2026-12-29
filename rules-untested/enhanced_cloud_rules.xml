@@ -1,0 +1,741 @@
+<!-- Enhanced Wazuh Standard Rules: AWS, Entra ID and Azure, Microsoft 365, GitHub. For Wazuh 4.14, not for Wazuh 5. Licence: GPL 2.0.
+     Rule numbers lie between 114400 and 119999.
+     UNTESTED: there was no quiet everyday data for these systems. Expect false alarms, begin on a test Wazuh.
+     Take one rule back: delete its block from BEGIN to END, run wazuh-analysisd -t, restart. -->
+
+
+<!-- BEGIN enhanced rule 200: AWS: logging, detection or a protection is switched off or deleted
+     Why: Trails, flow logs, GuardDuty, Config, log groups, web filters and the guard rails of Bedrock.
+     Known false alarms: Planned rebuild by infrastructure code; name its role. -->
+<group name="enhanced,cloud,">
+  <rule id="118400" level="11">
+    <if_sid>80200,80300,80325,80350,80360,80400,80440,80441,80450,80451,80452,80453,80480,80490,80495,99800,99801,99802,99803,99804,99805,99806,99807,99808,99809,99810,99811,99812,99813,99814,99815,99816,99817,99818,99819,99820,99821,99822,99823,99824,99825,99826,99827,99828,99829,99830,99831,99832,99833,99834,99835</if_sid>
+    <regex type="pcre2">^(?!.*(?:"errorCode"\s*:\s*"[A-Z])).*(?:"eventName"\s*:\s*"(DeleteAlarms|DeleteConfigurationRecorder|DeleteDeliveryChannel|DeleteDetector|DeleteEventDataStore|DeleteFlowLogs|DeleteGuardrail|DeleteIPSet|DeleteLoggingConfiguration|DeleteLogGroup|DeleteLogStream|DeleteModelInvocationLoggingConfiguration|DeleteRuleGroup|DeleteTrail|DeleteWebACL|DisableAlarmActions|DisableSecurityHub|DisassociateFromMasterAccount|StopConfigurationRecorder|StopLogging)")</regex>
+    <description>AWS: logging, detection or a protection is switched off or deleted.</description>
+    <mitre>
+      <id>T1562.008</id>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 200 -->
+
+<!-- BEGIN enhanced rule 201: AWS: setting of a trail, the life time of stored logs or a detector is changed
+     Why: Softer way than switching off: other bucket, one region only, delete after a day.
+     Known false alarms: Infrastructure code. -->
+<group name="enhanced,cloud,">
+  <rule id="118420" level="8">
+    <if_sid>80200,80300,80325,80350,80360,80400,80440,80441,80450,80451,80452,80453,80480,80490,80495,99800,99801,99802,99803,99804,99805,99806,99807,99808,99809,99810,99811,99812,99813,99814,99815,99816,99817,99818,99819,99820,99821,99822,99823,99824,99825,99826,99827,99828,99829,99830,99831,99832,99833,99834,99835</if_sid>
+    <regex type="pcre2">^(?!.*(?:"errorCode"\s*:\s*"[A-Z])).*(?:"eventName"\s*:\s*"(UpdateTrail|PutEventSelectors|PutBucketLifecycle\w*|PutBucketLogging|UpdateDetector|PutRetentionPolicy|CreateFilter|CreateIPSet)")</regex>
+    <description>AWS: setting of a trail, the life time of stored logs or a detector is changed.</description>
+    <mitre>
+      <id>T1562.008</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 201 -->
+
+<!-- BEGIN enhanced rule 202: AWS: someone gets new keys, a console password or a wider policy
+     Why: Usual ways to stay in an account or to gain rights.
+     Known false alarms: Administration of accounts; combine it with the name of the caller. -->
+<group name="enhanced,cloud,">
+  <rule id="118440" level="9">
+    <if_sid>80200,80300,80325,80350,80360,80400,80440,80441,80450,80451,80452,80453,80480,80490,80495,99800,99801,99802,99803,99804,99805,99806,99807,99808,99809,99810,99811,99812,99813,99814,99815,99816,99817,99818,99819,99820,99821,99822,99823,99824,99825,99826,99827,99828,99829,99830,99831,99832,99833,99834,99835</if_sid>
+    <regex type="pcre2">^(?!.*(?:"errorCode"\s*:\s*"[A-Z])).*(?:"eventName"\s*:\s*"(AddUserToGroup|CreateAccessKey|CreateLoginProfile|CreateOpenIDConnectProvider|CreatePolicyVersion|CreateSAMLProvider|PutGroupPolicy|PutRolePolicy|PutUserPolicy|SetDefaultPolicyVersion|UpdateAssumeRolePolicy|UpdateLoginProfile|UpdateSAMLProvider)")</regex>
+    <description>AWS: someone gets new keys, a console password or a wider policy.</description>
+    <mitre>
+      <id>T1098</id>
+      <id>T1078.004</id>
+      <id>T1136.003</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,cloud,">
+  <rule id="118442" level="9">
+    <if_sid>80200,80300,80325,80350,80360,80400,80440,80441,80450,80451,80452,80453,80480,80490,80495,99800,99801,99802,99803,99804,99805,99806,99807,99808,99809,99810,99811,99812,99813,99814,99815,99816,99817,99818,99819,99820,99821,99822,99823,99824,99825,99826,99827,99828,99829,99830,99831,99832,99833,99834,99835</if_sid>
+    <regex type="pcre2">^(?!.*(?:"errorCode"\s*:\s*"[A-Z])).*(?:"eventName"\s*:\s*"(AttachGroupPolicy|AttachRolePolicy|AttachUserPolicy)".*(AdministratorAccess|IAMFullAccess|PowerUserAccess))</regex>
+    <description>AWS: someone gets new keys, a console password or a wider policy.</description>
+    <mitre>
+      <id>T1098</id>
+      <id>T1078.004</id>
+      <id>T1136.003</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 202 -->
+
+<!-- BEGIN enhanced rule 203: AWS: storage, disk copy or machine image is opened for everyone or a foreign account
+     Why: Public rights in a bucket, shared snapshots and images.
+     Known false alarms: Public web content; share between own accounts. -->
+<group name="enhanced,cloud,">
+  <rule id="118460" level="12">
+    <if_sid>80200,80300,80325,80350,80360,80400,80440,80441,80450,80451,80452,80453,80480,80490,80495,99800,99801,99802,99803,99804,99805,99806,99807,99808,99809,99810,99811,99812,99813,99814,99815,99816,99817,99818,99819,99820,99821,99822,99823,99824,99825,99826,99827,99828,99829,99830,99831,99832,99833,99834,99835</if_sid>
+    <regex type="pcre2">^(?!.*(?:"errorCode"\s*:\s*"[A-Z])).*(?:"eventName"\s*:\s*"(PutBucketAcl|PutBucketPolicy|PutObjectAcl)".*(global/AllUsers|global/AuthenticatedUsers|"Principal"\s*:\s*("\*"|\{\s*"AWS"\s*:\s*"\*")))</regex>
+    <description>AWS: storage, disk copy or machine image is opened for everyone or a foreign account.</description>
+    <mitre>
+      <id>T1537</id>
+      <id>T1530</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,cloud,">
+  <rule id="118462" level="12">
+    <if_sid>80200,80300,80325,80350,80360,80400,80440,80441,80450,80451,80452,80453,80480,80490,80495,99800,99801,99802,99803,99804,99805,99806,99807,99808,99809,99810,99811,99812,99813,99814,99815,99816,99817,99818,99819,99820,99821,99822,99823,99824,99825,99826,99827,99828,99829,99830,99831,99832,99833,99834,99835</if_sid>
+    <regex type="pcre2">^(?!.*(?:"errorCode"\s*:\s*"[A-Z])).*(?:"eventName"\s*:\s*"(ModifyDBClusterSnapshotAttribute|ModifyDBSnapshotAttribute|ModifyImageAttribute|ModifySnapshotAttribute)".*"add")</regex>
+    <description>AWS: storage, disk copy or machine image is opened for everyone or a foreign account.</description>
+    <mitre>
+      <id>T1537</id>
+      <id>T1530</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,cloud,">
+  <rule id="118464" level="12">
+    <if_sid>80200,80300,80325,80350,80360,80400,80440,80441,80450,80451,80452,80453,80480,80490,80495,99800,99801,99802,99803,99804,99805,99806,99807,99808,99809,99810,99811,99812,99813,99814,99815,99816,99817,99818,99819,99820,99821,99822,99823,99824,99825,99826,99827,99828,99829,99830,99831,99832,99833,99834,99835</if_sid>
+    <regex type="pcre2">^(?!.*(?:"errorCode"\s*:\s*"[A-Z])).*(?:"eventName"\s*:\s*"(DeleteAccountPublicAccessBlock|DeleteBucketPublicAccessBlock|DeletePublicAccessBlock)")</regex>
+    <description>AWS: storage, disk copy or machine image is opened for everyone or a foreign account.</description>
+    <mitre>
+      <id>T1537</id>
+      <id>T1530</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 203 -->
+
+<!-- BEGIN enhanced rule 204: AWS: copy of stored data to another place is set up
+     Why: Replication of buckets, DataSync tasks and exports.
+     Known false alarms: Backups to a second region. -->
+<group name="enhanced,cloud,">
+  <rule id="118480" level="9">
+    <if_sid>80200,80300,80325,80350,80360,80400,80440,80441,80450,80451,80452,80453,80480,80490,80495,99800,99801,99802,99803,99804,99805,99806,99807,99808,99809,99810,99811,99812,99813,99814,99815,99816,99817,99818,99819,99820,99821,99822,99823,99824,99825,99826,99827,99828,99829,99830,99831,99832,99833,99834,99835</if_sid>
+    <regex type="pcre2">^(?!.*(?:"errorCode"\s*:\s*"[A-Z])).*(?:"eventName"\s*:\s*"(CreateExportTask|CreateInstanceExportTask|CreateLocationS3|PutBucketReplication|StartExportTask|StartTaskExecution)")</regex>
+    <description>AWS: copy of stored data to another place is set up.</description>
+    <mitre>
+      <id>T1119</id>
+      <id>T1537</id>
+      <id>T1530</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,cloud,">
+  <rule id="118482" level="9">
+    <if_sid>80200,80300,80325,80350,80360,80400,80440,80441,80450,80451,80452,80453,80480,80490,80495,99800,99801,99802,99803,99804,99805,99806,99807,99808,99809,99810,99811,99812,99813,99814,99815,99816,99817,99818,99819,99820,99821,99822,99823,99824,99825,99826,99827,99828,99829,99830,99831,99832,99833,99834,99835</if_sid>
+    <regex type="pcre2">^(?!.*(?:"errorCode"\s*:\s*"[A-Z])).*(?:"eventName"\s*:\s*"(CreateTask)".*datasync|datasync.*"eventName"\s*:\s*"(CreateTask)")</regex>
+    <description>AWS: copy of stored data to another place is set up.</description>
+    <mitre>
+      <id>T1119</id>
+      <id>T1537</id>
+      <id>T1530</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 204 -->
+
+<!-- BEGIN enhanced rule 205: AWS: second login factor is removed or replaced
+     Why: Without the second factor a stolen password is enough.
+     Known false alarms: Lost phone. -->
+<group name="enhanced,cloud,">
+  <rule id="118500" level="10">
+    <if_sid>80200,80300,80325,80350,80360,80400,80440,80441,80450,80451,80452,80453,80480,80490,80495,99800,99801,99802,99803,99804,99805,99806,99807,99808,99809,99810,99811,99812,99813,99814,99815,99816,99817,99818,99819,99820,99821,99822,99823,99824,99825,99826,99827,99828,99829,99830,99831,99832,99833,99834,99835</if_sid>
+    <regex type="pcre2">^(?!.*(?:"errorCode"\s*:\s*"[A-Z])).*(?:"eventName"\s*:\s*"(DeactivateMFADevice|DeleteVirtualMFADevice)")</regex>
+    <description>AWS: second login factor is removed or replaced.</description>
+    <mitre>
+      <id>T1556.006</id>
+      <id>T1621</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 205 -->
+
+<!-- BEGIN enhanced rule 206: AWS: many passwords or secrets are fetched in short time
+     Why: Password data of machines and the store of secrets.
+     Known false alarms: Automation at a restart. -->
+<group name="enhanced,cloud,">
+  <rule id="118520" level="4">
+    <if_sid>80200,80300,80325,80350,80360,80400,80440,80441,80450,80451,80452,80453,80480,80490,80495,99800,99801,99802,99803,99804,99805,99806,99807,99808,99809,99810,99811,99812,99813,99814,99815,99816,99817,99818,99819,99820,99821,99822,99823,99824,99825,99826,99827,99828,99829,99830,99831,99832,99833,99834,99835</if_sid>
+    <regex type="pcre2">"eventName"\s*:\s*"(BatchGetSecretValue|GetPasswordData|GetSecretValue)"</regex>
+    <description>AWS: many passwords or secrets are fetched in short time.</description>
+    <mitre>
+      <id>T1552</id>
+      <id>T1555.006</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,cloud,">
+  <rule id="118521" level="9" frequency="8" timeframe="300">
+    <if_matched_sid>118520</if_matched_sid>
+    <description>AWS: many passwords or secrets are fetched in short time.</description>
+    <mitre>
+      <id>T1552</id>
+      <id>T1555.006</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 206 -->
+
+<!-- BEGIN enhanced rule 207: AWS: login of the root account, or console login without a second factor
+     Why: The root account should not be used in daily work.
+     Known false alarms: Single sign on through a company portal shows no second factor in AWS. -->
+<group name="enhanced,cloud,">
+  <rule id="118540" level="10">
+    <if_sid>80200,80300,80325,80350,80360,80400,80440,80441,80450,80451,80452,80453,80480,80490,80495,99800,99801,99802,99803,99804,99805,99806,99807,99808,99809,99810,99811,99812,99813,99814,99815,99816,99817,99818,99819,99820,99821,99822,99823,99824,99825,99826,99827,99828,99829,99830,99831,99832,99833,99834,99835</if_sid>
+    <regex type="pcre2">"eventName"\s*:\s*"(ConsoleLogin)".*"type"\s*:\s*"Root"|"type"\s*:\s*"Root".*"eventName"\s*:\s*"(ConsoleLogin)"</regex>
+    <description>AWS: login of the root account, or console login without a second factor.</description>
+    <mitre>
+      <id>T1078.004</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,cloud,">
+  <rule id="118542" level="10">
+    <if_sid>80200,80300,80325,80350,80360,80400,80440,80441,80450,80451,80452,80453,80480,80490,80495,99800,99801,99802,99803,99804,99805,99806,99807,99808,99809,99810,99811,99812,99813,99814,99815,99816,99817,99818,99819,99820,99821,99822,99823,99824,99825,99826,99827,99828,99829,99830,99831,99832,99833,99834,99835</if_sid>
+    <regex type="pcre2">^(?!.*(?:"ConsoleLogin"\s*:\s*"Failure"|assumed-role)).*(?:"eventName"\s*:\s*"(ConsoleLogin)".*"MFAUsed"\s*:\s*"No")</regex>
+    <description>AWS: login of the root account, or console login without a second factor.</description>
+    <mitre>
+      <id>T1078.004</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 207 -->
+
+<!-- BEGIN enhanced rule 208: AWS: SSH key is sent to a running machine
+     Why: Gives a shell on the machine for one minute.
+     Known false alarms: Admins who use EC2 Instance Connect. -->
+<group name="enhanced,cloud,">
+  <rule id="118560" level="8">
+    <if_sid>80200,80300,80325,80350,80360,80400,80440,80441,80450,80451,80452,80453,80480,80490,80495,99800,99801,99802,99803,99804,99805,99806,99807,99808,99809,99810,99811,99812,99813,99814,99815,99816,99817,99818,99819,99820,99821,99822,99823,99824,99825,99826,99827,99828,99829,99830,99831,99832,99833,99834,99835</if_sid>
+    <regex type="pcre2">^(?!.*(?:"errorCode"\s*:\s*"[A-Z])).*(?:"eventName"\s*:\s*"(SendSSHPublicKey|SendSerialConsoleSSHPublicKey)")</regex>
+    <description>AWS: SSH key is sent to a running machine.</description>
+    <mitre>
+      <id>T1021.004</id>
+      <id>T1098.004</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 208 -->
+
+<!-- BEGIN enhanced rule 209: AWS: network filter is opened for the whole internet
+     Why: All ports from everywhere.
+     Known false alarms: Load balancers in front. -->
+<group name="enhanced,cloud,">
+  <rule id="118580" level="12">
+    <if_sid>80200,80300,80325,80350,80360,80400,80440,80441,80450,80451,80452,80453,80480,80490,80495,99800,99801,99802,99803,99804,99805,99806,99807,99808,99809,99810,99811,99812,99813,99814,99815,99816,99817,99818,99819,99820,99821,99822,99823,99824,99825,99826,99827,99828,99829,99830,99831,99832,99833,99834,99835</if_sid>
+    <regex type="pcre2">^(?!.*(?:"errorCode"\s*:\s*"[A-Z])).*(?:"eventName"\s*:\s*"(CreateNetworkAclEntry|ReplaceNetworkAclEntry)".*0\.0\.0\.0/0.*"ruleAction"\s*:\s*"allow"|"eventName"\s*:\s*"(CreateNetworkAclEntry|ReplaceNetworkAclEntry)".*"ruleAction"\s*:\s*"allow".*0\.0\.0\.0/0)</regex>
+    <description>AWS: network filter is opened for the whole internet.</description>
+    <mitre>
+      <id>T1562.007</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,cloud,">
+  <rule id="118582" level="12">
+    <if_sid>80200,80300,80325,80350,80360,80400,80440,80441,80450,80451,80452,80453,80480,80490,80495,99800,99801,99802,99803,99804,99805,99806,99807,99808,99809,99810,99811,99812,99813,99814,99815,99816,99817,99818,99819,99820,99821,99822,99823,99824,99825,99826,99827,99828,99829,99830,99831,99832,99833,99834,99835</if_sid>
+    <regex type="pcre2">^(?!.*(?:"errorCode"\s*:\s*"[A-Z])).*(?:"eventName"\s*:\s*"(AuthorizeSecurityGroupIngress)".*0\.0\.0\.0/0)</regex>
+    <description>AWS: network filter is opened for the whole internet.</description>
+    <mitre>
+      <id>T1562.007</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 209 -->
+
+<!-- BEGIN enhanced rule 210: AWS: backups, keys or knowledge stores are deleted or versions switched off
+     Why: Before ransom demands in the cloud.
+     Known false alarms: Clean up of test accounts. -->
+<group name="enhanced,cloud,">
+  <rule id="118600" level="11">
+    <if_sid>80200,80300,80325,80350,80360,80400,80440,80441,80450,80451,80452,80453,80480,80490,80495,99800,99801,99802,99803,99804,99805,99806,99807,99808,99809,99810,99811,99812,99813,99814,99815,99816,99817,99818,99819,99820,99821,99822,99823,99824,99825,99826,99827,99828,99829,99830,99831,99832,99833,99834,99835</if_sid>
+    <regex type="pcre2">^(?!.*(?:"errorCode"\s*:\s*"[A-Z])).*(?:"eventName"\s*:\s*"(DeleteBackupVault|DeleteDBCluster|DeleteDBInstance|DeleteDBSnapshot|DeleteFileSystem|DeleteKnowledgeBase|DeleteRecoveryPoint|DisableKey|ScheduleKeyDeletion)")</regex>
+    <description>AWS: backups, keys or knowledge stores are deleted or versions switched off.</description>
+    <mitre>
+      <id>T1485</id>
+      <id>T1490</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,cloud,">
+  <rule id="118602" level="11">
+    <if_sid>80200,80300,80325,80350,80360,80400,80440,80441,80450,80451,80452,80453,80480,80490,80495,99800,99801,99802,99803,99804,99805,99806,99807,99808,99809,99810,99811,99812,99813,99814,99815,99816,99817,99818,99819,99820,99821,99822,99823,99824,99825,99826,99827,99828,99829,99830,99831,99832,99833,99834,99835</if_sid>
+    <regex type="pcre2">^(?!.*(?:"errorCode"\s*:\s*"[A-Z])).*(?:"eventName"\s*:\s*"(PutBucketVersioning)".*Suspended)</regex>
+    <description>AWS: backups, keys or knowledge stores are deleted or versions switched off.</description>
+    <mitre>
+      <id>T1485</id>
+      <id>T1490</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 210 -->
+
+<!-- BEGIN enhanced rule 211: AWS: code of a function or a container image is replaced
+     Why: Foreign code runs in the account.
+     Known false alarms: Every release does this; name the build role. -->
+<group name="enhanced,cloud,">
+  <rule id="118620" level="7">
+    <if_sid>80200,80300,80325,80350,80360,80400,80440,80441,80450,80451,80452,80453,80480,80490,80495,99800,99801,99802,99803,99804,99805,99806,99807,99808,99809,99810,99811,99812,99813,99814,99815,99816,99817,99818,99819,99820,99821,99822,99823,99824,99825,99826,99827,99828,99829,99830,99831,99832,99833,99834,99835</if_sid>
+    <regex type="pcre2">^(?!.*(?:"errorCode"\s*:\s*"[A-Z])).*(?:"eventName"\s*:\s*"(UpdateFunctionCode\w*|PutImage|CreateFunction\w*)")</regex>
+    <description>AWS: code of a function or a container image is replaced.</description>
+    <mitre>
+      <id>T1204.003</id>
+      <id>T1525</id>
+      <id>T1648</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 211 -->
+
+<!-- BEGIN enhanced rule 212: AWS: many refused calls in short time
+     Why: Somebody tries out what a stolen key may do.
+     Known false alarms: Badly set up tools. -->
+<group name="enhanced,cloud,">
+  <rule id="118640" level="4">
+    <if_sid>80200,80300,80325,80350,80360,80400,80440,80441,80450,80451,80452,80453,80480,80490,80495,99800,99801,99802,99803,99804,99805,99806,99807,99808,99809,99810,99811,99812,99813,99814,99815,99816,99817,99818,99819,99820,99821,99822,99823,99824,99825,99826,99827,99828,99829,99830,99831,99832,99833,99834,99835</if_sid>
+    <regex type="pcre2">"errorCode"\s*:\s*"(Client\.)?(AccessDenied\w*|UnauthorizedOperation)"</regex>
+    <description>AWS: many refused calls in short time.</description>
+    <mitre>
+      <id>T1087.004</id>
+      <id>T1580</id>
+      <id>T1526</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,cloud,">
+  <rule id="118641" level="10" frequency="12" timeframe="120">
+    <if_matched_sid>118640</if_matched_sid>
+    <description>AWS: many refused calls in short time.</description>
+    <mitre>
+      <id>T1087.004</id>
+      <id>T1580</id>
+      <id>T1526</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 212 -->
+
+<!-- BEGIN enhanced rule 220: Entra ID: a powerful role or right is given to an account or an app
+     Why: Global administrator and similar roles, and rights of apps to read all mail or change roles.
+     Known false alarms: Planned changes of roles. -->
+<group name="enhanced,cloud,">
+  <rule id="118800" level="12">
+    <if_sid>87801,87802,87803,87804</if_sid>
+    <regex type="pcre2">(?i)"operationName"\s*:\s*(\{\s*"value"\s*:\s*)?"(Add member to role.{0,60}|Add eligible member to role.{0,60})\s*".*(158c047a-c907-4556-b7ef-446551a6b5f7|194ae4cb-b126-40b2-bd5b-6091b380977d|29232cdf-9323-42fd-ade2-1d097af3e4de|62e90394-69f5-4237-9190-012177145e10|7be44c8a-adaf-4e2a-84d6-ab2649e08a13|9b895d92-2cd3-44c7-9d02-a6ac2d5ea5c3|Application Administrator|c4e39bd9-1100-46d3-8c65-fb160da0071f|Company Administrator|e8611ab8-c189-46e8-94e1-60213ab1f814|Exchange Administrator|fe930be7-5e62-47db-91af-98c3a49a38b1|Global Administrator|Privileged|Security Administrator)</regex>
+    <description>Entra ID: a powerful role or right is given to an account or an app.</description>
+    <mitre>
+      <id>T1098.003</id>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,cloud,">
+  <rule id="118802" level="12">
+    <if_sid>87801,87802,87803,87804</if_sid>
+    <regex type="pcre2">(?i)"operationName"\s*:\s*(\{\s*"value"\s*:\s*)?"(Add app role assignment to service principal|Add delegated permission grant)\s*".*(RoleManagement\.ReadWrite|AppRoleAssignment\.ReadWrite|Application\.ReadWrite|Directory\.ReadWrite|full_access_as_app|Mail\.(Read|Send)|Files\.Read|Sites\.)</regex>
+    <description>Entra ID: a powerful role or right is given to an account or an app.</description>
+    <mitre>
+      <id>T1098.003</id>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,cloud,">
+  <rule id="118804" level="12">
+    <if_sid>91531</if_sid>
+    <regex type="pcre2">(?i)"Operation"\s*:\s*"(Add app role assignment to service principal|Add eligible member to role|Add member to role)\.?".*(29232cdf-9323-42fd-ade2-1d097af3e4de|62e90394-69f5-4237-9190-012177145e10|e8611ab8-c189-46e8-94e1-60213ab1f814|Global Administrator|Company Administrator|Privileged|Exchange Administrator|RoleManagement\.ReadWrite|AppRoleAssignment\.ReadWrite|Application\.ReadWrite|full_access_as_app|Mail\.(Read|Send)|Read mail|Files\.Read)</regex>
+    <description>Entra ID: a powerful role or right is given to an account or an app.</description>
+    <mitre>
+      <id>T1098.003</id>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 220 -->
+
+<!-- BEGIN enhanced rule 221: Entra ID: an app gets a new secret, certificate, owner or consent for all
+     Why: Secrets of apps are used without a second factor and are easily overlooked.
+     Known false alarms: Work of developers on their apps. -->
+<group name="enhanced,cloud,">
+  <rule id="118820" level="9">
+    <if_sid>87801,87802,87803,87804</if_sid>
+    <regex type="pcre2">(?i)"operationName"\s*:\s*(\{\s*"value"\s*:\s*)?"(Update application .{1,3} Certificates and secrets management|Add service principal credentials|Add owner to (application|service principal)|Consent to application|Add app role assignment to service principal|Update service principal|Remove app role assignment from service principal|Add app role assignment grant to user)\s*"</regex>
+    <description>Entra ID: an app gets a new secret, certificate, owner or consent for all.</description>
+    <mitre>
+      <id>T1098.001</id>
+      <id>T1098.003</id>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,cloud,">
+  <rule id="118822" level="9">
+    <if_sid>91531</if_sid>
+    <regex type="pcre2">(?i)"Operation"\s*:\s*"(Update application .{1,3} Certificates and secrets management|Add service principal credentials|Add owner to (application|service principal)|Consent to application|Add app role assignment to service principal|Add app role assignment grant to user|Update service principal)\.?"</regex>
+    <description>Entra ID: an app gets a new secret, certificate, owner or consent for all.</description>
+    <mitre>
+      <id>T1098.001</id>
+      <id>T1098.003</id>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 221 -->
+
+<!-- BEGIN enhanced rule 222: Entra ID: second login factor or device of an account is changed
+     Why: Attackers register their own phone or computer.
+     Known false alarms: New phones; roll out of computers. -->
+<group name="enhanced,cloud,">
+  <rule id="118840" level="10">
+    <if_sid>87801,87802,87803,87804</if_sid>
+    <regex type="pcre2">(?i)"operationName"\s*:\s*(\{\s*"value"\s*:\s*)?"((User|Admin) (deleted|registered|started|updated) security info( registration)?|Disable Strong Authentication|Create Temporary Access Pass method for user|Register device|Add registered owner to device|Admin registered security info)\s*"</regex>
+    <description>Entra ID: second login factor or device of an account is changed.</description>
+    <mitre>
+      <id>T1556.006</id>
+      <id>T1098.005</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,cloud,">
+  <rule id="118842" level="10">
+    <if_sid>91531</if_sid>
+    <regex type="pcre2">(?i)"Operation"\s*:\s*"[^"]*(strong authentication|security info)|"Operation"\s*:\s*"Update user.*StrongAuthentication</regex>
+    <description>Entra ID: second login factor or device of an account is changed.</description>
+    <mitre>
+      <id>T1556.006</id>
+      <id>T1098.005</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 222 -->
+
+<!-- BEGIN enhanced rule 223: Entra ID: company wide protection of logins is weakened
+     Why: Trusted addresses, consent policy, conditional access, foreign login domains.
+     Known false alarms: Planned change by the identity team. -->
+<group name="enhanced,cloud,">
+  <rule id="118860" level="12">
+    <if_sid>87801,87802,87803,87804</if_sid>
+    <regex type="pcre2">(?i)"operationName"\s*:\s*(\{\s*"value"\s*:\s*)?"(Update authorization policy|Update company settings|Set domain authentication|Set federation settings on domain|Add unverified domain|Delete conditional access policy|Disable Desktop Sso.{0,30}|Set Company Information)\s*"</regex>
+    <description>Entra ID: company wide protection of logins is weakened.</description>
+    <mitre>
+      <id>T1562.001</id>
+      <id>T1562.007</id>
+      <id>T1556</id>
+      <id>T1484.002</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,cloud,">
+  <rule id="118862" level="12">
+    <if_sid>91531</if_sid>
+    <regex type="pcre2">(?i)"Operation"\s*:\s*"(Add a partner to cross-tenant access setting|Delete conditional access policy|Set Company Information|Set domain authentication|Set federation settings on domain|Update authorization policy|Update company settings)\.?"</regex>
+    <description>Entra ID: company wide protection of logins is weakened.</description>
+    <mitre>
+      <id>T1562.001</id>
+      <id>T1562.007</id>
+      <id>T1556</id>
+      <id>T1484.002</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 223 -->
+
+<!-- BEGIN enhanced rule 224: Entra ID: account is switched on again, reset by an admin or changed in its nature
+     Why: Guest made member, new fixed identity, reset password.
+     Known false alarms: Help desk. -->
+<group name="enhanced,cloud,">
+  <rule id="118880" level="9">
+    <if_sid>87801,87802,87803,87804</if_sid>
+    <regex type="pcre2">(?i)"operationName"\s*:\s*(\{\s*"value"\s*:\s*)?"(Enable account|Reset password \(by admin\)|Reset user password)\s*"</regex>
+    <description>Entra ID: account is switched on again, reset by an admin or changed in its nature.</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,cloud,">
+  <rule id="118882" level="9">
+    <if_sid>87801,87802,87803,87804</if_sid>
+    <regex type="pcre2">(?i)"operationName"\s*:\s*(\{\s*"value"\s*:\s*)?"(Update user)\s*".*(ImmutableId|SourceAnchor|"UserType".{0,200}"\W*(\\\\")?Member)</regex>
+    <description>Entra ID: account is switched on again, reset by an admin or changed in its nature.</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 224 -->
+
+<!-- BEGIN enhanced rule 225: Entra ID: many refused logins or second factor questions in short time
+     Why: Password spraying and tiring the user with questions.
+     Known false alarms: Old program with a wrong password. -->
+<group name="enhanced,cloud,">
+  <rule id="118900" level="4">
+    <if_sid>87801,87802,87803,87804</if_sid>
+    <regex type="pcre2">"errorCode"\s*:\s*"?(500121|50053|50055|50057|50074|50076|50126|50140)\b|"resultType"\s*:\s*"(500121|50053|50074|50076|50126)"</regex>
+    <description>Entra ID: many refused logins or second factor questions in short time.</description>
+    <mitre>
+      <id>T1621</id>
+      <id>T1110.003</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,cloud,">
+  <rule id="118901" level="10" frequency="8" timeframe="600">
+    <if_matched_sid>118900</if_matched_sid>
+    <description>Entra ID: many refused logins or second factor questions in short time.</description>
+    <mitre>
+      <id>T1621</id>
+      <id>T1110.003</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,cloud,">
+  <rule id="118902" level="4">
+    <if_sid>91531</if_sid>
+    <regex type="pcre2">(?i)"Operation"\s*:\s*"(UserLoginFailed)\.?"</regex>
+    <description>Entra ID: many refused logins or second factor questions in short time.</description>
+    <mitre>
+      <id>T1621</id>
+      <id>T1110.003</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,cloud,">
+  <rule id="118903" level="10" frequency="10" timeframe="600">
+    <if_matched_sid>118902</if_matched_sid>
+    <description>Entra ID: many refused logins or second factor questions in short time.</description>
+    <mitre>
+      <id>T1621</id>
+      <id>T1110.003</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 225 -->
+
+<!-- BEGIN enhanced rule 226: Entra ID: login with a device code, by a script tool, or refused consent to an app
+     Why: Used in phishing without a password.
+     Known false alarms: TVs and meeting room devices use device codes; admins use PowerShell. -->
+<group name="enhanced,cloud,">
+  <rule id="118920" level="10">
+    <if_sid>87801,87802,87803,87804</if_sid>
+    <regex type="pcre2">(?i)"authenticationProtocol"\s*:\s*"deviceCode"|"errorCode"\s*:\s*"?(65004|90094|90095)\b|"userAgent"\s*:\s*"(aadinternals|axios|azurehound|bav2ropc|curl|fasthttp|go-http|okhttp|python-requests|roadtools)|"(user_agent|userAgent)"\s*:\s*"[^"]*WindowsPowerShell</regex>
+    <description>Entra ID: login with a device code, by a script tool, or refused consent to an app.</description>
+    <mitre>
+      <id>T1528</id>
+      <id>T1566</id>
+      <id>T1078.004</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,cloud,">
+  <rule id="118922" level="10">
+    <if_sid>91531</if_sid>
+    <regex type="pcre2">(?i)"(UserAgent|Value)"\s*:\s*"(aadinternals|axios|bav2ropc|fasthttp|go-http|python-requests)|"ErrorNumber"\s*:\s*"(65004|90094|90095)"</regex>
+    <description>Entra ID: login with a device code, by a script tool, or refused consent to an app.</description>
+    <mitre>
+      <id>T1528</id>
+      <id>T1566</id>
+      <id>T1078.004</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 226 -->
+
+<!-- BEGIN enhanced rule 227: Azure: automation script or its web address is created
+     Why: Runs code with cloud rights and can be started from outside.
+     Known false alarms: Work of the platform team. -->
+<group name="enhanced,cloud,">
+  <rule id="118940" level="9">
+    <if_sid>87801,87802,87803,87804</if_sid>
+    <regex type="pcre2">(?i)Microsoft\.Automation/automationAccounts/(runbooks|webhooks|write)|Microsoft\.Authorization/roleAssignments/write|Microsoft\.Compute/virtualMachines/runCommand</regex>
+    <description>Azure: automation script or its web address is created.</description>
+    <mitre>
+      <id>T1078.004</id>
+      <id>T1136.003</id>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 227 -->
+
+<!-- BEGIN enhanced rule 228: Intune: many computers are wiped or retired
+     Why: An attacker with admin rights can delete all company computers.
+     Known false alarms: Return of old devices; one at a time is level 13 as well, so tell the help desk. -->
+<group name="enhanced,cloud,">
+  <rule id="118960" level="13">
+    <if_sid>87801,87802,87803,87804</if_sid>
+    <regex type="pcre2">(?i)"operationName"\s*:\s*(\{\s*"value"\s*:\s*)?"((delete|retire|wipe) ManagedDevice|(wipe|retire) ManagedDevices?)\s*"</regex>
+    <description>Intune: many computers are wiped or retired.</description>
+    <mitre>
+      <id>T1561.001</id>
+      <id>T1485</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 228 -->
+
+<!-- BEGIN enhanced rule 230: Microsoft 365: rule that forwards or hides mail is created
+     Why: Typical after a mailbox was taken over.
+     Known false alarms: Users sort mail with rules; only suspicious actions are named here. -->
+<group name="enhanced,cloud,">
+  <rule id="119000" level="11">
+    <if_sid>91531</if_sid>
+    <regex type="pcre2">(?i)"Operation"\s*:\s*"(New-InboxRule|Set-InboxRule|UpdateInboxRules)\.?".*(ForwardTo|RedirectTo|ForwardAsAttachmentTo|DeleteMessage|"SoftDelete|MoveToFolder|MarkAsRead|StopProcessingRules)</regex>
+    <description>Microsoft 365: rule that forwards or hides mail is created.</description>
+    <mitre>
+      <id>T1114.003</id>
+      <id>T1564.008</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,cloud,">
+  <rule id="119002" level="11">
+    <if_sid>91531</if_sid>
+    <regex type="pcre2">(?i)"Operation"\s*:\s*"(Enable-TransportRule|New-TransportRule|Set-TransportRule)\.?"</regex>
+    <description>Microsoft 365: rule that forwards or hides mail is created.</description>
+    <mitre>
+      <id>T1114.003</id>
+      <id>T1564.008</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,cloud,">
+  <rule id="119004" level="11">
+    <if_sid>91531</if_sid>
+    <regex type="pcre2">(?i)"Operation"\s*:\s*"(Set-Mailbox)\.?".*(DeliverToMailboxAndForward|ForwardingAddress|ForwardingSmtpAddress)</regex>
+    <description>Microsoft 365: rule that forwards or hides mail is created.</description>
+    <mitre>
+      <id>T1114.003</id>
+      <id>T1564.008</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 230 -->
+
+<!-- BEGIN enhanced rule 231: Microsoft 365: rights to read a foreign mailbox are given
+     Why: Full access, folder rights, or the right to act as any user.
+     Known false alarms: Delegation for assistants. -->
+<group name="enhanced,cloud,">
+  <rule id="119020" level="10">
+    <if_sid>91531</if_sid>
+    <regex type="pcre2">^(?!.*(?:NT AUTHORITY)).*(?:(?i)"Operation"\s*:\s*"(Add-MailboxFolderPermission|Add-MailboxPermission|Add-RecipientPermission|AddFolderPermissions|ModifyFolderPermissions|Set-MailboxFolderPermission)\.?")</regex>
+    <description>Microsoft 365: rights to read a foreign mailbox are given.</description>
+    <mitre>
+      <id>T1114.002</id>
+      <id>T1098.002</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,cloud,">
+  <rule id="119022" level="10">
+    <if_sid>91531</if_sid>
+    <regex type="pcre2">(?i)"Operation"\s*:\s*"(New-ManagementRoleAssignment)\.?".*(ApplicationImpersonation|Mailbox Import|Mailbox Search)</regex>
+    <description>Microsoft 365: rights to read a foreign mailbox are given.</description>
+    <mitre>
+      <id>T1114.002</id>
+      <id>T1098.002</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 231 -->
+
+<!-- BEGIN enhanced rule 232: Microsoft 365: search through all mailboxes is started or its result is taken out
+     Why: The search tool for lawyers reads every mailbox.
+     Known false alarms: Work of the legal team. -->
+<group name="enhanced,cloud,">
+  <rule id="119040" level="9">
+    <if_sid>91531</if_sid>
+    <regex type="pcre2">(?i)"Operation"\s*:\s*"(Get-ComplianceSearchAction|New-ComplianceSearchAction|New-ComplianceSearch|SearchCreated|SearchExportDownloaded|SearchExported|SearchStarted|Start-ComplianceSearch|ViewedSearchExported)\.?"</regex>
+    <description>Microsoft 365: search through all mailboxes is started or its result is taken out.</description>
+    <mitre>
+      <id>T1114.002</id>
+      <id>T1213.002</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 232 -->
+
+<!-- BEGIN enhanced rule 233: Microsoft 365: recording of events or mail protection is switched off
+     Why: Audit log, audit of a mailbox, safe links and filters.
+     Known false alarms: Change of license plans. -->
+<group name="enhanced,cloud,">
+  <rule id="119060" level="11">
+    <if_sid>91531</if_sid>
+    <regex type="pcre2">(?i)"Operation"\s*:\s*"(Set-AdminAuditLogConfig)\.?".*False|"Operation"\s*:\s*"(Set-Mailbox|Set-MailboxAuditBypassAssociation)\.?".*Audit\w+|"Operation"\s*:\s*"(Remove-(AntiPhishRule|HostedContentFilterRule|MalwareFilterRule|SafeAttachmentRule|SafeLinksRule)|Disable-(AntiPhishRule|MalwareFilterRule|SafeAttachmentRule|SafeLinksRule))\.?"</regex>
+    <description>Microsoft 365: recording of events or mail protection is switched off.</description>
+    <mitre>
+      <id>T1562.008</id>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,cloud,">
+  <rule id="119062" level="11">
+    <if_sid>91531</if_sid>
+    <regex type="pcre2">(?i)"Operation"\s*:\s*"(Change user license)\.?".*(M365_ADVANCED_AUDITING|ExtendedAuditing)</regex>
+    <description>Microsoft 365: recording of events or mail protection is switched off.</description>
+    <mitre>
+      <id>T1562.008</id>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 233 -->
+
+<!-- BEGIN enhanced rule 234: Microsoft 365: Microsoft itself reports an alert
+     Why: The security center of Microsoft found something.
+     Known false alarms: Depends on the rules switched on there. -->
+<group name="enhanced,cloud,">
+  <rule id="119080" level="10">
+    <if_sid>91531</if_sid>
+    <regex type="pcre2">(?i)"Operation"\s*:\s*"(AlertTriggered|AlertEntityGenerated)\.?"</regex>
+    <description>Microsoft 365: Microsoft itself reports an alert.</description>
+    <mitre>
+      <id>T1078.004</id>
+      <id>T1566</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 234 -->
+
+<!-- BEGIN enhanced rule 235: Microsoft 365: one user loads or deletes very many files or mails in short time
+     Why: Data theft or destruction.
+     Known false alarms: First synchronisation of OneDrive. -->
+<group name="enhanced,cloud,">
+  <rule id="119100" level="4">
+    <if_sid>91531</if_sid>
+    <regex type="pcre2">(?i)"Operation"\s*:\s*"(FileDeleted|FileDownloaded|FileSyncDownloadedFull|HardDelete)\.?"</regex>
+    <description>Microsoft 365: one user loads or deletes very many files or mails in short time.</description>
+    <mitre>
+      <id>T1567</id>
+      <id>T1530</id>
+      <id>T1213.002</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,cloud,">
+  <rule id="119101" level="9" frequency="20" timeframe="60">
+    <if_matched_sid>119100</if_matched_sid>
+    <same_field>office365.UserId</same_field>
+    <description>Microsoft 365: one user loads or deletes very many files or mails in short time.</description>
+    <mitre>
+      <id>T1567</id>
+      <id>T1530</id>
+      <id>T1213.002</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 235 -->
+
+<!-- BEGIN enhanced rule 236: GitHub: protection of the company or its recording is switched off
+     Why: Audit stream, address list, rule sets, foreign build computers, deleted organisation.
+     Known false alarms: Planned changes by the owners. -->
+<group name="enhanced,cloud,">
+  <rule id="119120" level="11">
+    <if_sid>91100</if_sid>
+    <regex type="pcre2">(?i)"action"\s*:\s*"(audit_log_streaming\.(destroy|update)|ip_allow_list\.disable\w*|repository_ruleset\.destroy|protected_branch\.destroy|business\.(remove_organization|disable_\w+)|org\.(disable_\w+|remove_\w+)|enterprise\.register_self_hosted_runner|\w+\.register_self_hosted_runner|repo\.destroy|repository_secret_scanning\w*\.disable\w*|repository_vulnerability_alerts\.disable|two_factor_authentication\.disabled|dependabot_\w+\.disable)"</regex>
+    <description>GitHub: protection of the company or its recording is switched off.</description>
+    <mitre>
+      <id>T1562.001</id>
+      <id>T1562.008</id>
+      <id>T1485</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 236 -->
