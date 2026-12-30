@@ -4,28 +4,28 @@ All rules were written for this project with the help of an AI model, from gener
 
 **What that does not mean.** Many ideas are common knowledge and are also found in other collections, for example that `vssadmin delete shadows` is a bad sign. Names of programs, registry keys, commands and web services are facts and are the same everywhere. So two rules can look alike without one being a copy. An AI model has also read public rule collections during its training. We cannot prove for every single pattern that none of them was in its memory.
 
-**What we did about it.** Sigma and the SOCFortress rules were loaded only to compare, after the rules were written. A script compared every pattern and every text with both. No description is the same. In the first draft two lists were too close to Sigma, the names of pipes and of mining pools, and were written anew. For version 2 we looked at every rule with a pattern that shares 75% or more of its longer words with one rule elsewhere, 32 rules. 30 of them were written anew, in whole or in the part that was close, two share only names of folders and everyday words and stayed. We used the descriptions of ATT&CK, the documentation of Microsoft (wevtutil, bitsadmin, rundll32, audit events of Entra ID), Mimikatz and rclone where we could reach it, and otherwise general knowledge. Sigma stayed closed while writing. Most word lists became general conditions, for example any Office program that starts a Windows tool. What is still a list was shortened to what our recordings or ATT&CK name. One pattern was left out: stored sessions of remote tools in the registry.
+**What we did about it.** Sigma and the SOCFortress rules were loaded only to compare, after the rules were written. A script compared every pattern and every text with both. No description is the same. In the first draft two lists were too close to Sigma, the names of pipes and of mining pools, and were written anew. For version 2 we looked at every rule with a pattern that shares 75% or more of its longer words with one rule elsewhere, 32 rules. 30 of them were written anew, in whole or in the part that was close, two share only names of folders and everyday words and stayed. We used the descriptions of ATT&CK, the documentation of Microsoft (wevtutil, bitsadmin, rundll32, audit events of Entra ID), Mimikatz and rclone where we could reach it, and otherwise general knowledge. Sigma stayed closed while writing. Most word lists became general conditions, for example any Office program that starts a Windows tool. What is still a list was shortened to what our recordings or ATT&CK name. One pattern was left out: stored sessions of remote tools in the registry. The new rules of version 3 came from looking at recordings we still missed and from general knowledge. Sigma was opened only afterwards, for this comparison.
 
-**What is left.** 18 rules still share 75% or more of the longer words of a pattern with a rule elsewhere. Nearly all of these patterns have only five to ten such words, and the words are names of folders, registry keys, functions and programs of Windows. They are listed below so that everyone can judge. The blocks from 119480 on repeat an earlier block at level 5 without its exception, so their words are the words of that block. The column "similar" names the nearest rule from 60% on.
+**What is left.** 18 rules still share 75% or more of the longer words of a pattern with a rule elsewhere. Nearly all of these patterns have only five to ten such words, and the words are names of folders, registry keys, functions and programs of Windows. They are listed below so that everyone can judge. The blocks from 119440 on repeat an earlier block at level 5 without its exception, so their words are the words of that block. The column "similar" names the nearest rule from 60% on.
 
 | Rules | Shared words |
 |---|---|
-| 114780 to 114799 | lsass, procexp, procmon, sysmon, taskmgr |
 | 114940 to 114959 | amazon, ec2-windows, launch, module, programdata |
 | 115260 to 115279 | downloads, local, perflogs, programdata, roaming |
 | 115420 to 115439 | eqnedt32, excel, office, outlook, powerpnt, winword |
 | 115520 to 115539 | conhost, dllhost, svchost, taskhostw, winlogon, wmiprvse |
+| 115780 to 115799 | desktop, documents, false, intel, music, perflogs, pictures, programdata, syswow64, tasks, tracing, videos |
 | 115840 to 115859 | admin, comspec, perflogs, programdata |
 | 115880 to 115899 | explorer, onedrive, policies, rmdir, roaming, runonce |
 | 115920 to 115939 | displayswitch, execution, image, magnify, narrator, options, sethc, utilman |
 | 116240 to 116259 | channelaccess, channels, customsd, enabled, eventlog, start, winevt |
 | 116260 to 116279 | allow, disable, false, remove |
 | 116360 to 116379 | csrss, defender, image, loadlibrary, local, process, programdata, programs, servicing, softwaredistribution, sysmon, system, syswow64, tools, vmtoolsd, vmware, winsxs |
-| 116680 to 116699 | anydesk, atera, brave, chrome, firefox, iexplore, msedge, opera, screenconnect |
 | 116900 to 116919 | discord, paste, pastebin, telegram |
 | 117280 to 117299 | client, default, delete, remove-item, rmdir, server, terminal |
 | 118840 to 118859 | authentication, security, strong, strongauthentication, update |
 | 118880 to 118899 | account, admin, enable, password |
+| 119460 to 119479 | brave, bravesoftware, chrome, desktop, discord, firefox, github, google, iexplore, local, mozilla, msedge, onedrive, opera, paste, pastebin, programs, roaming, telegram, vivaldi |
 | 119620 to 119639 | authority, change, create, highest, onidle, onlogon, onstart, schtasks, system |
 | 119680 to 119699 | cacls, grant, icacls, inheritance, remove, reset |
 
@@ -54,8 +54,8 @@ All rules were written for this project with the help of an AI model, from gener
 | 114620 to 114639 | Directory replication rights are used by a normal account (DCSync) | own work | none above 60% |
 | 114640 to 114659 | Kerberos service ticket with the weak RC4 cipher for a user account | own work | none above 60% |
 | 114660 to 114679 | Kerberos login without pre authentication and with a weak cipher | own work | none above 60% |
-| 114680 to 114699 | LSASS is opened with rights to read its memory by a program outside of the system folders | own work | Sigma: Potentially Suspicious AccessMask Requested From LSASS (61%) |
-| 114780 to 114799 | LSASS is opened by a program that has the name of a known tool, but not from a protected folder | own work | Sigma: Potentially Suspicious AccessMask Requested From LSASS (100%) |
+| 114680 to 114699 | LSASS is opened with rights to read its memory by a program outside of the system folders | own work | none above 60% |
+| 114780 to 114799 | LSASS is opened by a program that has the name or folder of a known tool, but does not lie in a protected folder | own work | none above 60% |
 | 114800 to 114819 | PowerShell starts with a hidden or encoded command | own work | none above 60% |
 | 114820 to 114839 | PowerShell loads code from the network and runs it at once | own work | Sigma: Suspicious PowerShell In Registry Run Keys (66%) |
 | 114840 to 114859 | PowerShell downloads a file or text | own work | Sigma: Usage Of Web Request Commands And Cmdlets - ScriptBlock (66%); Sigma: Suspicious Scripting in a WMI Consumer (60%) |
@@ -86,7 +86,7 @@ All rules were written for this project with the help of an AI model, from gener
 | 115480 to 115499 | Command line tool loads a file from the network into a user folder | own work | none above 60% |
 | 115500 to 115519 | Program with a double or camouflaged file ending is started | own work | none above 60% |
 | 115520 to 115539 | A Windows system program name runs from the wrong folder | own work | Sigma: Files With System Process Name In Unsuspected Locations (100%) |
-| 115540 to 115559 | A Windows tool runs under another name | own work | none above 60% |
+| 115540 to 115559 | A Windows tool runs under another name or from a folder of a user | own work | none above 60% |
 | 115800 to 115819 | A scheduled task that runs a script tool or a file from a user folder is created | own work | Sigma: Schtasks Creation Or Modification With SYSTEM Privileges (71%); Sigma: Powershell Create Scheduled Task (66%) |
 | 115820 to 115839 | A scheduled task is made from the command line with high rights or by an XML file | own work | Sigma: Suspicious Schtasks Schedule Types (64%) |
 | 115840 to 115859 | A new service runs a shell, a script or a file from a user folder | own work | Sigma: Suspicious Modification Of Scheduled Tasks (80%); Sigma: Suspicious Scheduled Task Update (60%) |
@@ -114,7 +114,7 @@ All rules were written for this project with the help of an AI model, from gener
 | 116620 to 116639 | Account, group, share or system data is asked for by a command line tool | own work | none above 60% |
 | 116640 to 116659 | Network tool stores WLAN passwords, forwards ports or records traffic | own work | Sigma: Potential System DLL Sideloading From Non System Locations (60%) |
 | 116660 to 116679 | A known scan or directory tool is started | own work | Sigma: HackTool - Bloodhound/Sharphound Execution (66%) |
-| 116680 to 116699 | Remote support tool is started or installed that attackers use a lot | own work | Sigma: DNS Query To Remote Access Software Domain From Non-Browser App (100%) |
+| 116680 to 116699 | Remote support tool is started or installed that attackers use a lot | own work | Sigma: New Connection Initiated To Potential Dead Drop Resolver Domain (68%) |
 | 116800 to 116819 | Program is started by remote management from another computer | own work | Sigma: Remote Code Execute via Winrm.vbs (71%) |
 | 116820 to 116839 | Remote desktop is misused: taken over, opened or used without a window | own work | Sigma: Potential MSTSC Shadowing Activity (60%) |
 | 116840 to 116859 | Hidden admin share of another computer is connected or gets a file | own work | Sigma: Suspicious Copy From or To System Directory (66%) |
@@ -151,7 +151,7 @@ All rules were written for this project with the help of an AI model, from gener
 | 116460 to 116479 | Tool that blinds protection software is named on the command line | own work | none above 60% |
 | 116700 to 116719 | Output of a look around command is collected in a file | own work | none above 60% |
 | 117160 to 117179 | Program is copied to a hidden admin share | own work | none above 60% |
-| 117180 to 117199 | Foreign program starts a thread inside of a browser | own work | none above 60% |
+| 117180 to 117199 | Foreign program starts a thread inside of a browser | own work | Sigma: New Connection Initiated To Potential Dead Drop Resolver Domain (65%) |
 | 117200 to 117219 | Computer is asked over the network in a way that makes it log in elsewhere | own work | none above 60% |
 | 117220 to 117239 | Many documents are copied by file ending into a gathering folder | own work | none above 60% |
 | 117240 to 117259 | Browser is ended by a command line tool | own work | none above 60% |
@@ -218,6 +218,14 @@ All rules were written for this project with the help of an AI model, from gener
 | 119320 to 119339 | VMware ESXi: clock is set to a far away date | own work | none above 60% |
 | 119400 to 119419 | Cisco firewall or router: logging is switched off or an account is made | own work | none above 60% |
 | 119420 to 119439 | Login to a Linux server with a name that looks like a password | own work | none above 60% |
+| 115100 to 115119 | Program from the desktop, a public or a temporary folder talks to the network | own work | Sigma: File Download Via Bitsadmin To A Suspicious Target Folder (66%) |
+| 115120 to 115139 | Program from the desktop, a public or a temporary folder loads the libraries of .NET, tasks, passwords or the directory | own work | none above 60% |
+| 115140 to 115159 | Program from the desktop, a public or a temporary folder starts a tool of Windows | own work | none above 60% |
+| 115160 to 115179 | Program is started from the desktop, a public or a temporary folder | own work | Sigma: File Download Via Bitsadmin To A Suspicious Target Folder (66%) |
+| 115780 to 115799 | Unsigned library is loaded from a folder of a user | own work | Sigma: Odbcconf.EXE Suspicious DLL Location (87%); Sigma: Suspicious Process Access to LSASS with Dbgcore/Dbghelp DLLs (87%) |
+| 116100 to 116119 | Foreign program carries PowerShell inside of itself | own work | none above 60% |
+| 116180 to 116199 | Command line or script tool writes to a protected place of the registry | own work | none above 60% |
+| 117320 to 117339 | File that Windows or Python runs by itself is written | own work | none above 60% |
 | 119480 to 119499 | Looks like a known harmless case of: PowerShell starts with a hidden or encoded command | own work | none above 60% |
 | 119500 to 119519 | Looks like a known harmless case of: Script unpacks hidden code out of base64 or compressed text | own work | none above 60% |
 | 119520 to 119539 | Looks like a known harmless case of: PowerShell with switches that hide it and skip its safety settings | own work | none above 60% |
@@ -233,13 +241,26 @@ All rules were written for this project with the help of an AI model, from gener
 | 119720 to 119739 | Looks like a known harmless case of: The print service loads a new driver file or starts a shell | own work | none above 60% |
 | 119740 to 119759 | Looks like a known harmless case of: A kernel module is loaded or removed by hand | own work | none above 60% |
 | 119760 to 119779 | Looks like a known harmless case of: Web server, database or Java service starts a shell on Linux | own work | Sigma: Suspicious Web Server Child Process - Linux (62%) |
+| 119780 to 119799 | Looks like a known harmless case of: Known words of the password tool Mimikatz or a relative of it | own work | none above 60% |
+| 119800 to 119819 | Looks like a known harmless case of: A scheduled task that runs a script tool or a file from a user folder is created | own work | none above 60% |
+| 119820 to 119839 | Looks like a known harmless case of: Autostart entry points to a script tool or a file in a user folder | own work | none above 60% |
+| 119840 to 119859 | Looks like a known harmless case of: Security settings of Windows are changed in the registry | own work | none above 60% |
+| 119860 to 119879 | Looks like a known harmless case of: The print service loads a new driver file or starts a shell | own work | none above 60% |
+| 119880 to 119899 | Looks like a known harmless case of: Start script, service file or shell profile is written on Linux | own work | none above 60% |
+| 119440 to 119459 | Looks like a known harmless case of: Network tool stores WLAN passwords, forwards ports or records traffic | own work | Sigma: Potential System DLL Sideloading From Non System Locations (60%) |
+| 119460 to 119479 | Program in the folder of a known browser or chat program in the user profile did something that is an alarm for others | own work | Sigma: New Connection Initiated To Potential Dead Drop Resolver Domain (85%) |
+| 114760 to 114779 | Once an hour: LSASS is opened by a program that only has the name or folder of a known tool | own work | none above 60% |
 | 119900 | Program or script is written to the temporary folder by Office, a script host or a Windows tool: ... | own work, child of rule 92213 of Wazuh | |
 | 119901 | Program or script is written to the temporary folder: ... | own work, child of rule 92213 of Wazuh | |
-| 119902 | File in the temporary folder with a name that only looks like a program, for example .json or .exe.log | own work, child of rule 92213,92204,92201 of Wazuh | |
-| 119903 | PowerShell tests the script policy with an empty file | own work, child of rule 92213,92201 of Wazuh | |
+| 119902 | File in the temporary folder with a harmless ending, for example .json or .exe.log | own work, child of rule 92213,92204,92201 of Wazuh | |
+| 119914 | File in the temporary folder with the ending of a program in the middle of its name: ... | own work, child of rule 92213,92204,92201 of Wazuh | |
+| 119903 | PowerShell tests the script policy with a small file of its own | own work, child of rule 92213,92201 of Wazuh | |
 | 119904 | Explorer is opened without the right to change its memory | own work, child of rule 92910 of Wazuh | |
 | 119905 | Explorer is opened by a part of Windows | own work, child of rule 92910 of Wazuh | |
 | 119906 | Explorer is opened by Sysmon | own work, child of rule 92910 of Wazuh | |
+| 119915 | Process Explorer in a protected folder opens Explorer | own work, child of rule 92910 of Wazuh | |
+| 119916 | A program with the name of Process Explorer in an unprotected folder opens Explorer: ... | own work, child of rule 92910 of Wazuh | |
+| 119917 | Once an hour: a program with the name of Process Explorer in an unprotected folder opens Explorer with all rights: ... | own work, child of rule 119916 of Wazuh | |
 | 119907 | Windows Update sets the audit entries of its files | own work, child of rule 60112 of Wazuh | |
 | 119908 | PowerShell library is loaded by the .NET compiler or a console of Windows | own work, child of rule 92151 of Wazuh | |
 | 119909 | Library of the password store is loaded by a part of Windows | own work, child of rule 92153 of Wazuh | |

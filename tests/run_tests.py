@@ -24,6 +24,9 @@ smlin = lambda eid, **d: lin("Jan  5 10:00:00 web1 sysmon: <Event><System><Provi
 lproc = lambda img, cmd, parent="/usr/bin/bash": smlin(1, Image=img, CommandLine=cmd, CurrentDirectory="/", User="root", ParentImage=parent, ParentCommandLine="x")
 js = lambda o: lin(json.dumps(o), "x.json")
 aws = lambda name, **k: js({"integration": "aws", "aws": dict(eventName=name, source="cloudtrail", eventSource="cloudtrail.amazonaws.com", awsRegion="eu-central-1", **k)})
+ev = lambda eid, **d: sysmon(eid, UtcTime="2026-01-05 10:00:00.000", **d)
+aud = lambda l: lin(l, "/var/log/audit/audit.log")
+DESK = "C:\\Users\\anna\\Desktop\\a.exe"
 # (name, event, number of the rule block that must answer; None: no alarm of level 7 or higher; an int above 60000: exactly this rule; a fourth value: exactly this level)
 T = [
  ("LSASS dump with comsvcs", proc(SYS32 + "rundll32.exe", "rundll32.exe C:\\windows\\system32\\comsvcs.dll, MiniDump 712 C:\\t\\x.bin full"), 1),
@@ -81,7 +84,6 @@ T = [
  ("Word writes a program into the temporary folder", sysmon(11, UtcTime="2026-01-05 10:00:00.000", Image="C:\\Program Files\\Microsoft Office\\root\\Office16\\WINWORD.EXE", TargetFilename="C:\\Users\\anna\\AppData\\Local\\Temp\\a.exe"), 119900),
  ("Sysmon opens Explorer", sysmon(10, UtcTime="2026-01-05 10:00:00.000", SourceImage="C:\\Windows\\Sysmon64.exe", TargetImage="C:\\Windows\\Explorer.EXE", GrantedAccess="0x1fffff"), 119906),
  ("a program in a user folder takes the name of Sysmon", sysmon(10, UtcTime="2026-01-05 10:00:00.000", SourceImage="C:\\Users\\anna\\Sysmon64.exe", TargetImage="C:\\Windows\\Explorer.EXE", GrantedAccess="0x1fffff"), 92910),
- ("a program takes the name of Process Explorer", sysmon(10, UtcTime="2026-01-05 10:00:00.000", SourceImage="C:\\Users\\anna\\procexp64.exe", TargetImage="C:\\Windows\\Explorer.EXE", GrantedAccess="0x1fffff"), 92910),
  ("a program in a self made Windows folder on another drive", sysmon(10, UtcTime="2026-01-05 10:00:00.000", SourceImage="D:\\Windows\\System32\\svchost.exe", TargetImage="C:\\Windows\\Explorer.EXE", GrantedAccess="0x1fffff"), 92910),
  ("a program wants to start others in the name of Explorer", sysmon(10, UtcTime="2026-01-05 10:00:00.000", SourceImage="C:\\Users\\anna\\x.exe", TargetImage="C:\\Windows\\Explorer.EXE", GrantedAccess="0x1080"), 92910),
  ("PowerShell tests the script policy", sysmon(11, UtcTime="2026-01-05 10:00:00.000", Image=PSH, TargetFilename="C:\\Users\\anna\\AppData\\Local\\Temp\\__PSScriptPolicyTest_abcd1234.xyz.ps1"), 119903),
@@ -93,6 +95,56 @@ T = [
  ("Word prints", proc("C:\\Windows\\splwow64.exe", "splwow64.exe 8192", "C:\\Program Files\\Microsoft Office\\root\\Office16\\WINWORD.EXE"), None),
  ("Windows Update sets audit entries", sec(4907, SubjectUserName="PC1$", ObjectName="C:\\Windows\\a.dll", ProcessName="C:\\Windows\\WinSxS\\amd64_x\\TiWorker.exe"), 119907),
  ("audit policy is changed", sec(4719, SubjectUserName="anna", CategoryId="1"), 60112),
+ # version 3: holes closed
+ ("password tool with the name of Python", proc("C:\\Users\\anna\\python.exe", "python.exe privilege::debug sekurlsa::logonpasswords exit"), 5),
+ ("password tool with the name of Perl, other module", proc("C:\\Users\\anna\\perl.exe", "perl.exe lsadump::dcsync /user:x"), 5),
+ ("Rust test, noted only", proc("C:\\t\\cargo.exe", "cargo.exe test parser::numbers"), 269, 5),
+ ("file with an unknown last ending in the temporary folder", ev(11, Image="C:\\Program Files\\Browser\\b.exe", TargetFilename="C:\\Users\\anna\\AppData\\Local\\Temp\\1\\a.exe.xyz"), 119914),
+ ("PowerShell policy test file is run", proc(PSH, "powershell.exe -File C:\\Users\\anna\\AppData\\Local\\Temp\\__PSScriptPolicyTest_abcd1234.xyz.ps1"), 85),
+ ("LSASS is opened by a copy of a known tool", ev(10, SourceImage="C:\\Users\\anna\\procexp64.exe", TargetImage=SYS32 + "lsass.exe", GrantedAccess="0x1fffff"), 18, 12),
+ ("the same again within the hour", ev(10, SourceImage="C:\\Users\\anna\\procexp64.exe", TargetImage=SYS32 + "lsass.exe", GrantedAccess="0x1fffff"), 19, 5),
+ ("LSASS is opened from a folder that only begins like Program Files", ev(10, SourceImage="C:\\Program Files Tools\\a.exe", TargetImage=SYS32 + "lsass.exe", GrantedAccess="0x1fffff"), 14),
+ ("LSASS is opened by an installed program", ev(10, SourceImage="C:\\Program Files\\Vendor\\a.exe", TargetImage=SYS32 + "lsass.exe", GrantedAccess="0x1fffff"), None),
+ ("LSASS is opened out of C:\\Windows\\Temp", ev(10, SourceImage="C:\\Windows\\Temp\\a.exe", TargetImage=SYS32 + "lsass.exe", GrantedAccess="0x1f1fff"), 14),
+ ("Word starts a program in the Zoom folder", proc("C:\\Users\\anna\\AppData\\Roaming\\Zoom\\a.exe", "a.exe", "C:\\Program Files\\Microsoft Office\\root\\Office16\\WINWORD.EXE"), 51),
+ ("conhost in a Windows folder on another drive", proc("D:\\Windows\\System32\\conhost.exe", "conhost.exe x"), 56),
+ ("svchost where it belongs", proc(SYS32 + "svchost.exe", "svchost.exe -k netsvcs", SYS32 + "services.exe"), None),
+ ("thread from a path with the words unknown process", ev(8, SourceImage="C:\\t\\unknown process\\a.exe", TargetImage=SYS32 + "notepad.exe", StartFunction="x"), 98),
+ ("process is replaced, folder begins like Program Files", ev(25, Image="C:\\Program Files Tools\\a.exe", Type="Image is replaced"), 98),
+ ("autostart place is changed by a program with the name svchost", ev(13, EventType="SetValue", Image="C:\\Users\\anna\\svchost.exe", TargetObject="HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon\\Shell", Details="a.exe"), 75),
+ ("the real svchost changes it", ev(13, EventType="SetValue", Image=SYS32 + "svchost.exe", TargetObject="HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon\\Shell", Details="explorer.exe"), None),
+ ("thread in a browser by a program with the name chrome", ev(8, SourceImage="C:\\Users\\anna\\chrome.exe", TargetImage="C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", StartFunction="x"), (98, 139)),
+ ("name question to a chat service by a program with the name chrome", ev(22, Image="C:\\t\\chrome.exe", QueryName="api.telegram.org", QueryStatus="0"), 125),
+ ("start file on Linux by a program with the name dpkg", smlin(11, Image="/tmp/dpkg", TargetFilename="/etc/systemd/system/a.service", User="root"), 155),
+ ("start file on Linux by Python, noted only", smlin(11, Image="/usr/bin/python3", TargetFilename="/etc/systemd/system/a.service", User="root"), 274, 5),
+ ("Process Explorer in Program Files", ev(10, SourceImage="C:\\Program Files\\Tools\\procexp64.exe", TargetImage="C:\\Windows\\Explorer.EXE", GrantedAccess="0x1fffff"), 119915),
+ ("name of Process Explorer in a user folder", ev(10, SourceImage="C:\\Users\\anna\\procexp64.exe", TargetImage="C:\\Windows\\Explorer.EXE", GrantedAccess="0x1fffff"), 119917),
+ ("the same again within the hour, noted only", ev(10, SourceImage="C:\\Users\\anna\\procexp64.exe", TargetImage="C:\\Windows\\Explorer.EXE", GrantedAccess="0x1fffff"), 119916),
+ ("the same name with other rights stays loud", ev(10, SourceImage="C:\\Users\\anna\\procexp64.exe", TargetImage="C:\\Windows\\Explorer.EXE", GrantedAccess="0x147a"), 92910),
+ # version 3: new rules
+ ("program on the desktop calls out", ev(3, Image=DESK, Initiated="true", DestinationIp="192.0.2.7", DestinationPort="443"), 35),
+ ("program on the desktop asks for a name", ev(22, Image=DESK, QueryName="www.example.org", QueryStatus="0"), 35),
+ ("installed program calls out", ev(3, Image="C:\\Program Files\\Vendor\\a.exe", Initiated="true", DestinationIp="192.0.2.7", DestinationPort="443"), None),
+ ("program on the desktop loads .NET", ev(7, Image=DESK, ImageLoaded="C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\clr.dll", Signed="true"), 36),
+ ("program in the public folder starts a shell", proc(SYS32 + "cmd.exe", "cmd.exe /c dir", "C:\\Users\\Public\\a.exe"), 37),
+ ("program on the desktop is started", proc(DESK, "a.exe", "C:\\Windows\\explorer.exe"), 38),
+ ("downloaded installer is started by hand", proc("C:\\Users\\anna\\Downloads\\setup.exe", "setup.exe", "C:\\Windows\\explorer.exe"), None),
+ ("unsigned library from the desktop", ev(7, Image=SYS32 + "mmc.exe", ImageLoaded="C:\\Users\\anna\\Desktop\\a.dll", Signed="false"), 69),
+ ("copy of cmd in a user folder", proc("C:\\Users\\anna\\AppData\\Local\\Vendor\\cmd.exe", "cmd.exe", OriginalFileName="Cmd.Exe"), 57),
+ ("cmd where it belongs", proc(SYS32 + "cmd.exe", "cmd.exe", "C:\\Windows\\explorer.exe", OriginalFileName="Cmd.Exe"), None),
+ ("Discord in the user profile asks for its server, noted only", ev(22, Image="C:\\Users\\anna\\AppData\\Local\\Discord\\app-1\\Discord.exe", QueryName="discord.com", QueryStatus="0"), 253, 5),
+ ("signed library from a program folder", ev(7, Image=SYS32 + "mmc.exe", ImageLoaded="C:\\Program Files\\Vendor\\a.dll", Signed="true"), None),
+ ("reg writes a Windows setting", ev(13, EventType="SetValue", Image=SYS32 + "reg.exe", TargetObject="HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Vendor\\a", Details="1"), 89),
+ ("start type of another service", win("Service Control Manager", "System", 7040, param1="BITS", param2="auto start", param3="demand start", param4="BITS"), None),
+ ("hidden stream", ev(15, Image=SYS32 + "cmd.exe", TargetFilename="C:\\Users\\anna\\a.txt:b.exe", Hash="x", Contents=""), 95),
+ ("mark of the web", ev(15, Image="C:\\Program Files\\Browser\\b.exe", TargetFilename="C:\\Users\\anna\\a.txt:Zone.Identifier", Hash="x", Contents=""), None),
+ ("script in the system folder", ev(11, Image="C:\\Program Files\\Vendor\\a.exe", TargetFilename=SYS32 + "a.bat"), 146),
+ ("PowerShell inside the company", ev(3, Image=PSH, Initiated="true", DestinationIp="10.1.1.7", DestinationPort="5985"), None),
+ ("make opens a shell with root rights", smlin(1, Image="/usr/bin/make", CommandLine="make -s --eval=x: -/bin/sh", User="root", ParentImage="/usr/bin/sudo", ParentCommandLine="sudo make -s"), 151),
+ ("key files are searched on Linux", lproc("/usr/bin/find", "find / -name id_rsa"), 158),
+ ("SSH client calls out on Linux", smlin(3, Image="/usr/bin/ssh", User="root", Protocol="tcp", Initiated="true", SourceIp="10.0.0.1", DestinationIp="192.0.2.7", DestinationPort="22"), None),
+ ("dd over a log file", lproc("/usr/bin/dd", "dd if=/dev/zero of=/var/log/syslog bs=1 count=9"), (160, 161)),
+ ("audit service of Linux is stopped", aud("type=SERVICE_STOP msg=audit(1767607200.100:58): pid=1 uid=0 auid=4294967295 ses=4294967295 msg='unit=auditd comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'"), 159),
 ]
 
 
@@ -148,7 +200,7 @@ def main():
         fail = 0
         for i, (name, _, want, *low) in enumerate(T):
             rid, lv = got.get(i, (0, 0)); block = (rid - 114400) // 20 if 114420 <= rid < 119900 else None
-            ok = lv == low[0] and block in (want if isinstance(want, tuple) else (want,)) if low else lv < 7 if want is None else rid == want if want > 60000 else block == want
+            ok = lv == low[0] and block in (want if isinstance(want, tuple) else (want,)) if low else lv < 7 if want is None else rid == want if isinstance(want, int) and want > 60000 else block in (want if isinstance(want, tuple) else (want,))
             fail += not ok; print("%-6s %-55s %s" % ("ok" if ok else "WRONG", name, "rule %d, level %d" % (rid, lv) if rid else "no alert"))
         print("%d of %d right" % (len(T) - fail, len(T))); return 1 if fail else 0
     finally:

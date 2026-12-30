@@ -312,7 +312,7 @@
 
 <!-- BEGIN enhanced rule 5: Known words of the password tool Mimikatz or a relative of it
      Why: Its commands always have the form module, two colons, function. The file names are those of ATT&CK.
-     Known false alarms: Security tests. -->
+     Known false alarms: Security tests. Perl, Ruby, Rust and Python use the same form for their own modules: for programs with such a name only the modules of the tool itself count here, the rest is noted at level 5. Left out by name: Perl, Ruby, Rust and Python, whose own modules look the same. An attacker who takes such a name lowers the alarm to level 5, see rule 119780. -->
 <group name="enhanced,windows,sysmon,">
   <rule id="114500" level="14">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
@@ -363,6 +363,28 @@
   <rule id="114505" level="14">
     <if_sid>67027</if_sid>
     <field name="win.eventdata.newProcessName" type="pcre2">(?i)\\+(mimikatz|wce|gsecdump|pwdump\w*|fgdump|cachedump|lazagne)\.exe$</field>
+    <description>Known words of the password tool Mimikatz or a relative of it.</description>
+    <mitre>
+      <id>T1003</id>
+      <id>T1003.001</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,windows,sysmon,">
+  <rule id="114506" level="14">
+    <if_sid>61603,92025,92028,92042,92069</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(^|[\s\x22'])((dpapi|lsadump|sekurlsa)::\w+|privilege::(backup|debug|driver|id|restore|security|sysenv|tcb)|token::(elevate|revert|run|whoami)|kerberos::(ask|clist|golden|hash|list|ptc|ptt|purge|silver|tgt)|vault::(cred|list)|crypto::(capi|certtohw|cng|scauth)|misc::(addsid|cmd|detours|efs|memssp|ncroutemon|printnightmare|regedit|shadowcopies|skeleton|spooler|taskmgr)|event::(drop|clear)|ts::(logonpasswords|mstsc|multirdp|remote|sessions)|sid::(add|clear|lookup|modify|patch|query)|rpc::(connect|enum|server))\b</field>
+    <description>Known words of the password tool Mimikatz or a relative of it.</description>
+    <mitre>
+      <id>T1003</id>
+      <id>T1003.001</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,windows,security_event,">
+  <rule id="114507" level="14">
+    <if_sid>67027</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(^|[\s\x22'])((dpapi|lsadump|sekurlsa)::\w+|privilege::(backup|debug|driver|id|restore|security|sysenv|tcb)|token::(elevate|revert|run|whoami)|kerberos::(ask|clist|golden|hash|list|ptc|ptt|purge|silver|tgt)|vault::(cred|list)|crypto::(capi|certtohw|cng|scauth)|misc::(addsid|cmd|detours|efs|memssp|ncroutemon|printnightmare|regedit|shadowcopies|skeleton|spooler|taskmgr)|event::(drop|clear)|ts::(logonpasswords|mstsc|multirdp|remote|sessions)|sid::(add|clear|lookup|modify|patch|query)|rpc::(connect|enum|server))\b</field>
     <description>Known words of the password tool Mimikatz or a relative of it.</description>
     <mitre>
       <id>T1003</id>
@@ -697,13 +719,13 @@
 
 <!-- BEGIN enhanced rule 14: LSASS is opened with rights to read its memory by a program outside of the system folders
      Why: Password theft needs to open LSASS; programs there are few and lie in fixed folders.
-     Known false alarms: Protection software from other folders. The value 0x1410 is left out, installers and task lists use it. -->
+     Known false alarms: Protection software from other folders. The value 0x1410 is left out, installers and task lists use it. Known tools and the Azure agent have their own rules, see 114780. -->
 <group name="enhanced,windows,sysmon,">
   <rule id="114680" level="12">
     <if_sid>61612</if_sid>
     <field name="win.eventdata.targetImage" type="pcre2">(?i)\\+lsass\.exe$</field>
     <field name="win.eventdata.grantedAccess" type="pcre2">(?i)^0x(?!1410$)[0-9a-f]*[13579bdf][0-9a-f]$</field>
-    <field name="win.eventdata.sourceImage" type="pcre2" negate="yes">(?i)^\W*c:\\+(windows\\+(adws|microsoft\.net|servicing|softwaredistribution|sysmon|system32|syswow64|uus|winsxs)|program files|programdata\\+microsoft\\+windows defender|packages|windowsazure)|\\+(taskmgr|sysmon(64)?|procmon(64)?|procexp(64)?)\.exe$</field>
+    <field name="win.eventdata.sourceImage" type="pcre2" negate="yes">(?i)^\W*c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)|\\+(taskmgr|sysmon(64)?|procmon(64)?|procexp(64)?)\.exe$|^\W*c:\\+(packages|windowsazure)\\+</field>
     <description>LSASS is opened with rights to read its memory by a program outside of the system folders.</description>
     <mitre>
       <id>T1003.001</id>
@@ -712,17 +734,17 @@
 </group>
 <!-- END enhanced rule 14 -->
 
-<!-- BEGIN enhanced rule 19: LSASS is opened by a program that has the name of a known tool, but not from a protected folder
-     Why: Rule 14 leaves out Process Explorer, Process Monitor, Sysmon and the task manager by name. An attacker can take such a name, so it stays visible here at a low level.
+<!-- BEGIN enhanced rule 19: LSASS is opened by a program that has the name or folder of a known tool, but does not lie in a protected folder
+     Why: Process Explorer, Process Monitor, Sysmon, the task manager and the Azure agent open LSASS as part of their work, often hundreds of times. An attacker can take such a name. So each case is noted here at level 5.
      Known false alarms: These tools themselves, when they are kept in a user folder. -->
 <group name="enhanced,windows,sysmon,">
   <rule id="114780" level="5">
     <if_sid>61612</if_sid>
     <field name="win.eventdata.targetImage" type="pcre2">(?i)\\+lsass\.exe$</field>
     <field name="win.eventdata.grantedAccess" type="pcre2">(?i)^0x[0-9a-f]*[13579bdf][0-9a-f]$</field>
-    <field name="win.eventdata.sourceImage" type="pcre2">(?i)\\+(taskmgr|sysmon(64)?|procmon(64)?|procexp(64)?)\.exe$</field>
-    <field name="win.eventdata.sourceImage" type="pcre2" negate="yes">(?i)^c:\\+(windows|program files( \(x86\))?)\\+</field>
-    <description>LSASS is opened by a program that has the name of a known tool, but not from a protected folder.</description>
+    <field name="win.eventdata.sourceImage" type="pcre2">(?i)\\+(taskmgr|sysmon(64)?|procmon(64)?|procexp(64)?)\.exe$|^\W*c:\\+(packages|windowsazure)\\+</field>
+    <field name="win.eventdata.sourceImage" type="pcre2" negate="yes">(?i)^\W*c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)</field>
+    <description>LSASS is opened by a program that has the name or folder of a known tool, but does not lie in a protected folder.</description>
     <mitre>
       <id>T1003.001</id>
     </mitre>
@@ -2092,7 +2114,6 @@
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.parentImage" type="pcre2">(?i)\\+(microsoft office|microsoft\.office\.desktop)[^\\]*\\+(.*\\+)?office\d\d\\+[^\\]+\.exe$|\\+(eqnedt32|excel|outlook|powerpnt|winword)\.exe$</field>
     <field name="win.eventdata.image" type="pcre2">(?i)\\+(perflogs|programdata|temp|users)\\+.*\.(com|exe|pif|scr|tmp)$</field>
-    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)\\+appdata\\+(local|roaming)\\+(microsoft|webex|zoom)\\+</field>
     <description>An Office program starts a Windows tool or a program of a user folder.</description>
     <mitre>
       <id>T1566.001</id>
@@ -2106,7 +2127,6 @@
     <if_sid>67027</if_sid>
     <field name="win.eventdata.parentProcessName" type="pcre2">(?i)\\+(microsoft office|microsoft\.office\.desktop)[^\\]*\\+(.*\\+)?office\d\d\\+[^\\]+\.exe$|\\+(eqnedt32|excel|outlook|powerpnt|winword)\.exe$</field>
     <field name="win.eventdata.newProcessName" type="pcre2">(?i)\\+(perflogs|programdata|temp|users)\\+.*\.(com|exe|pif|scr|tmp)$</field>
-    <field name="win.eventdata.newProcessName" type="pcre2" negate="yes">(?i)\\+appdata\\+(local|roaming)\\+(microsoft|webex|zoom)\\+</field>
     <description>An Office program starts a Windows tool or a program of a user folder.</description>
     <mitre>
       <id>T1566.001</id>
@@ -2302,7 +2322,7 @@
   <rule id="115520" level="11">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\+(svchost|taskhostw?|dllhost|conhost|wmiprvse|dwm|winlogon|rundll32)\.exe$</field>
-    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^([a-z]:|\\+device\\+\w+)\\+(windows\\+(servicing|softwaredistribution|system32|systemtemp|syswow64|winsxs)|\$windows\.~bt|windows\.old)\\+|^\w+\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^(c:|\\+device\\+harddiskvolume\d+)\\+windows\\+(servicing|softwaredistribution|system32|systemtemp|syswow64|winsxs)\\+|^c:\\+(\$windows\.~bt|windows\.old)\\+|^\w+\.exe$</field>
     <description>A Windows system program name runs from the wrong folder.</description>
     <mitre>
       <id>T1036.003</id>
@@ -2314,7 +2334,7 @@
   <rule id="115521" level="11">
     <if_sid>67027</if_sid>
     <field name="win.eventdata.newProcessName" type="pcre2">(?i)\\+(svchost|taskhostw?|dllhost|conhost|wmiprvse|dwm|winlogon|rundll32)\.exe$</field>
-    <field name="win.eventdata.newProcessName" type="pcre2" negate="yes">(?i)^([a-z]:|\\+device\\+\w+)\\+(windows\\+(servicing|softwaredistribution|system32|systemtemp|syswow64|winsxs)|\$windows\.~bt|windows\.old)\\+|^\w+\.exe$</field>
+    <field name="win.eventdata.newProcessName" type="pcre2" negate="yes">(?i)^(c:|\\+device\\+harddiskvolume\d+)\\+windows\\+(servicing|softwaredistribution|system32|systemtemp|syswow64|winsxs)\\+|^c:\\+(\$windows\.~bt|windows\.old)\\+|^\w+\.exe$</field>
     <description>A Windows system program name runs from the wrong folder.</description>
     <mitre>
       <id>T1036.003</id>
@@ -2324,17 +2344,30 @@
 </group>
 <!-- END enhanced rule 56 -->
 
-<!-- BEGIN enhanced rule 57: A Windows tool runs under another name
-     Why: The name built into the file and the name on disk differ.
-     Known false alarms: Vendors that ship copies of psexec or 7zip. -->
+<!-- BEGIN enhanced rule 57: A Windows tool runs under another name or from a folder of a user
+     Why: The name built into the file is that of a Windows tool, but the file has another name or does not lie in a protected folder. For psexec and procdump only the name is compared, people keep them anywhere.
+     Known false alarms: Vendors that ship copies of Windows tools. -->
 <group name="enhanced,windows,sysmon,">
   <rule id="115540" level="11">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
-    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^(powershell\.exe|pwsh\.dll|cmd\.exe|rundll32\.exe|regsvr32\.exe|mshta\.exe|wscript\.exe|cscript\.exe|certutil\.exe|bitsadmin\.exe|psexec\.c|psexesvc\.exe|procdump|net1?\.exe|wmic\.exe|msbuild\.exe|installutil\.exe|schtasks\.exe|reg\.exe|curl\.exe)$</field>
-    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)\\+(powershell(_ise)?|pwsh|cmd|rundll32|regsvr32|mshta|wscript|cscript|certutil|bitsadmin|psexec(64|64a)?|psexesvc|procdump(64|64a)?|net1?|wmic|msbuild|installutil|schtasks|reg|curl)\.exe$</field>
-    <description>A Windows tool runs under another name.</description>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^(powershell\.exe|pwsh\.dll|cmd\.exe|rundll32\.exe|regsvr32\.exe|mshta\.exe|wscript\.exe|cscript\.exe|certutil\.exe|bitsadmin\.exe|net1?\.exe|wmic\.exe|msbuild\.exe|installutil\.exe|schtasks\.exe|reg\.exe|curl\.exe)$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(powershell(_ise)?|pwsh|cmd|rundll32|regsvr32|mshta|wscript|cscript|certutil|bitsadmin|net1?|wmic|msbuild|installutil|schtasks|reg|curl)\.exe$</field>
+    <description>A Windows tool runs under another name or from a folder of a user.</description>
     <mitre>
       <id>T1036.003</id>
+      <id>T1036.005</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,windows,sysmon,">
+  <rule id="115542" level="11">
+    <if_sid>61603,92025,92028,92042,92069</if_sid>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^(procdump|psexec\.c|psexesvc\.exe)$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)\\+(psexec(64|64a)?|psexesvc|procdump(64|64a)?)\.exe$</field>
+    <description>A Windows tool runs under another name or from a folder of a user.</description>
+    <mitre>
+      <id>T1036.003</id>
+      <id>T1036.005</id>
     </mitre>
   </rule>
 </group>
@@ -2342,7 +2375,7 @@
 
 <!-- BEGIN enhanced rule 70: A scheduled task that runs a script tool or a file from a user folder is created
      Why: Tasks are a common way to come back after a restart.
-     Known false alarms: Software updaters in the user profile. Left out by words: tasks of Office and TeamViewer, and scripts of PowerShell itself or Amazon. An attacker who copies these words lowers the alarm to level 5, see rule 119600. -->
+     Known false alarms: Software updaters in the user profile. Left out by words: tasks of Office and TeamViewer, and scripts of PowerShell itself or Amazon. An attacker who copies these words lowers the alarm to level 5, see rule 119600. Left out by name: tasks in the folders of Windows, Office, OneDrive, Google, Mozilla and Adobe. An attacker who takes such a name lowers the alarm to level 5, see rule 119800. -->
 <group name="enhanced,windows,sysmon,">
   <rule id="115800" level="10">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
@@ -2569,7 +2602,7 @@
 
 <!-- BEGIN enhanced rule 74: Autostart entry points to a script tool or a file in a user folder
      Why: Run keys are the most used way to start again.
-     Known false alarms: Programs that live in the user profile; name them. -->
+     Known false alarms: Programs that live in the user profile; name them. Left out by name: the clean up of OneDrive, installers that go on after a restart, and one wallpaper script. An attacker who takes such a name lowers the alarm to level 5, see rule 119820. -->
 <group name="enhanced,windows,sysmon,">
   <rule id="115880" level="11">
     <if_sid>61615,92300</if_sid>
@@ -2617,7 +2650,7 @@
     <if_sid>61613,92216</if_sid>
     <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\+start menu\\+programs\\+startup\\+.*\.(bat|cmd|dll|exe|hta|jse|js|lnk|ps1|scr|url|vbe|vbs)$</field>
     <field name="win.eventdata.targetFilename" type="pcre2" negate="yes">(?i)runwallpapersetup\.cmd$</field>
-    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)\\+(msiexec|explorer|onenotem?|svchost|tiworker|setup)\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(msiexec|explorer|onenotem?|svchost|tiworker|setup)\.exe$</field>
     <description>Autostart entry points to a script tool or a file in a user folder.</description>
     <mitre>
       <id>T1547.001</id>
@@ -2633,7 +2666,7 @@
   <rule id="115900" level="12">
     <if_sid>61615,92300</if_sid>
     <field name="win.eventdata.targetObject" type="pcre2">(?i)(\\+image file execution options\\+[^\\]+\\+(debugger|globalflag|verifierdlls)$|\\+silentprocessexit\\+[^\\]+\\+monitorprocess$|\\+currentversion\\+winlogon\\+(mpnotify|notify|shell|taskman|userinit|vmapplet)$|\\+windows nt\\+currentversion\\+windows\\+(appinit_dlls|load|run)$|\\+session manager\\+(appcertdlls\\+|bootexecute$|setupexecute$)|\\+active setup\\+installed components\\+[^\\]+\\+stubpath$|\\+environment\\+userinitmprlogonscript$|\\+print\\+monitors\\+[^\\]+\\+driver$|\\+timeproviders\\+[^\\]+\\+dllname$|\\+netsh\\+[^\\]+$|\\+command processor\\+autorun$|\\+office test\\+special\\+perf|\\+control panel\\+desktop\\+scrnsave\.exe$|\\+networkprovider\\+order\\+providerorder$|\\+lsa\\+(notification packages|osconfig\\+security packages|security packages)$)</field>
-    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)\\+(dismhost|explorer|lsass|msiexec|poqexec|services|setup|smss|spoolsv|svchost|tiworker|trustedinstaller|vssvc|wmiprvse)\.exe$|^system$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(dismhost|explorer|lsass|msiexec|poqexec|services|setup|smss|spoolsv|svchost|tiworker|trustedinstaller|vssvc|wmiprvse)\.exe$|^system$</field>
     <description>Rare autostart place in the registry is changed.</description>
     <mitre>
       <id>T1546.012</id>
@@ -2890,7 +2923,7 @@
     <if_sid>61615,92300</if_sid>
     <field name="win.eventdata.targetObject" type="pcre2">(?i)^hku\\+.*[\\_]classes\\+(wow6432node\\+)?clsid\\+\{[^}]+\}\\+(inprocserver32|localserver32|scriptleturl|treatas)</field>
     <field name="win.eventdata.details" type="pcre2">(?i)(\\+users\\+public|\\+temp\\+|\\+programdata\\+[^\\]+\.dll|\\+perflogs\\+|https?:|scrobj|\.(sct|cpl)\b|\\+appdata\\+roaming\\+[^\\]+\.dll)</field>
-    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)\\+(msiexec|onedrivesetup|setup|teams)\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(msiexec|onedrivesetup|setup|teams)\.exe$|^c:\\+users\\+[^\\]+\\+appdata\\+(local|roaming)\\+(google\\+chrome|programs\\+(opera[^\\]*|git|signal-desktop|microsoft vs code)|bravesoftware|vivaldi|mozilla firefox|discord|slack|telegram desktop|github\w*|microsoft\\+(teams|onedrive))\\+</field>
     <description>COM object of the current user points to a file in a user folder.</description>
     <mitre>
       <id>T1546.015</id>
@@ -2906,7 +2939,7 @@
   <rule id="115980" level="12">
     <if_sid>61615,92300</if_sid>
     <field name="win.eventdata.targetObject" type="pcre2">(?i)[\\_]classes\\+(ms-settings|mscfile|exefile|folder|appx\w+|launcher\.systemsettings)\\+(shell\\+(manage|open|runas)\\+command|curver|isolatedcommand)</field>
-    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)\\+(msiexec|svchost|tiworker)\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(msiexec|svchost|tiworker)\.exe$</field>
     <description>User account control is bypassed through a program with automatic elevation.</description>
     <mitre>
       <id>T1548.002</id>
@@ -2947,7 +2980,7 @@
   <rule id="115986" level="12">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.parentImage" type="pcre2">(?i)\\+(changepk|compmgmtlauncher|computerdefaults|eventvwr|fodhelper|sdclt|silentcleanup|slui|systemsettingsadminflows|wsreset)\.exe$</field>
-    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)\\+(mmc|werfault|conhost|sdclt|control|changepk|systemsettings\w*|slui|consent|dllhost|openwith)\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(mmc|werfault|conhost|sdclt|control|changepk|systemsettings\w*|slui|consent|dllhost|openwith)\.exe$</field>
     <description>User account control is bypassed through a program with automatic elevation.</description>
     <mitre>
       <id>T1548.002</id>
@@ -2958,7 +2991,7 @@
   <rule id="115987" level="12">
     <if_sid>67027</if_sid>
     <field name="win.eventdata.parentProcessName" type="pcre2">(?i)\\+(changepk|compmgmtlauncher|computerdefaults|eventvwr|fodhelper|sdclt|silentcleanup|slui|systemsettingsadminflows|wsreset)\.exe$</field>
-    <field name="win.eventdata.newProcessName" type="pcre2" negate="yes">(?i)\\+(mmc|werfault|conhost|sdclt|control|changepk|systemsettings\w*|slui|consent|dllhost|openwith)\.exe$</field>
+    <field name="win.eventdata.newProcessName" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(mmc|werfault|conhost|sdclt|control|changepk|systemsettings\w*|slui|consent|dllhost|openwith)\.exe$</field>
     <description>User account control is bypassed through a program with automatic elevation.</description>
     <mitre>
       <id>T1548.002</id>
@@ -2985,7 +3018,7 @@
     <if_sid>61615,92300</if_sid>
     <field name="win.eventdata.targetObject" type="pcre2">(?i)\\+policies\\+system\\+(consentpromptbehavioradmin|enablelua|promptonsecuredesktop)$</field>
     <field name="win.eventdata.details" type="pcre2">\(?0x0+\)?$</field>
-    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)\\+svchost\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(svchost)\.exe$</field>
     <description>User account control is switched off.</description>
     <mitre>
       <id>T1548.002</id>
@@ -3397,7 +3430,7 @@
     <if_sid>61615,92300</if_sid>
     <field name="win.eventdata.targetObject" type="pcre2">(?i)\\+(winevt\\+channels\\+[^\\]+(\\+[^\\]+)?\\+enabled|control\\+wmi\\+autologger\\+[^\\]+(\\+\{[^}]+\})?\\+(start|enabled))$</field>
     <field name="win.eventdata.details" type="pcre2">0x0+\)?$</field>
-    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)\\+(spoolsv|svchost|system|tiworker|trustedinstaller|wevtutil)(\.exe)?$|^system$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(spoolsv|svchost|tiworker|trustedinstaller|wevtutil)\.exe$|^system$</field>
     <description>Windows event logs are cleared or switched off.</description>
     <mitre>
       <id>T1070.001</id>
@@ -3409,7 +3442,7 @@
   <rule id="116248" level="12">
     <if_sid>61615,92300</if_sid>
     <field name="win.eventdata.targetObject" type="pcre2">(?i)\\+(winevt\\+channels\\+[^\\]+(\\+[^\\]+)?|services\\+eventlog\\+[^\\]+)\\+(channelaccess|customsd|file)$</field>
-    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)\\+(windowsazure|packages)\\+|\\+(msiexec|poqexec|svchost|tiworker|trustedinstaller|wevtutil)\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(msiexec|poqexec|svchost|tiworker|trustedinstaller|wevtutil)\.exe$|^c:\\+(windowsazure|packages)\\+</field>
     <description>Windows event logs are cleared or switched off.</description>
     <mitre>
       <id>T1070.001</id>
@@ -3421,7 +3454,7 @@
   <rule id="116250" level="12">
     <if_sid>61615,92300</if_sid>
     <field name="win.eventdata.targetObject" type="pcre2">(?i)\\+(control\\+minint\\+|services\\+eventlog\\+(start|security\\+maxsize)$|powershell\\+scriptblocklogging\\+enablescriptblocklogging$|audit\\+processcreationincludecmdline_enabled$)</field>
-    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)\\+(mmc|services|svchost)\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(mmc|services|svchost)\.exe$</field>
     <description>Windows event logs are cleared or switched off.</description>
     <mitre>
       <id>T1070.001</id>
@@ -3504,12 +3537,12 @@
 
 <!-- BEGIN enhanced rule 94: Security settings of Windows are changed in the registry
      Why: Values that switch off task manager, registry editor, update, SmartScreen, LSA protection, or lower login safety.
-     Known false alarms: Kiosk computers set by policy. -->
+     Known false alarms: Kiosk computers set by policy. Left out by name: programs with the name of an installer. An attacker who takes such a name lowers the alarm to level 5, see rule 119840. -->
 <group name="enhanced,windows,sysmon,">
   <rule id="116280" level="10">
     <if_sid>61615,92300</if_sid>
     <field name="win.eventdata.targetObject" type="pcre2">(?i)\\+policies\\+(activedesktop|explorer|microsoft\\+windows\\+system|system)\\+(disablechangepassword|disablecmd|disablelockworkstation|disableregistrytools|disabletaskmgr|enablesmartscreen|hidefastuserswitching|hidescahealth|nochangingwallpaper|noclose|nocontrolpanel|nodesktop|nodrivetypeautorun|nofind|nologoff|norun|nosetfolders|notraycontextmenu|notraynotify|noviewcontextmenu|shutdownwithoutlogon)$</field>
-    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)\\+svchost\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(svchost)\.exe$</field>
     <description>Security settings of Windows are changed in the registry.</description>
     <mitre>
       <id>T1112</id>
@@ -3522,7 +3555,7 @@
   <rule id="116282" level="10">
     <if_sid>61615,92300</if_sid>
     <field name="win.eventdata.targetObject" type="pcre2">(?i)\\+control\\+(lsa\\+(runasppl|lmcompatibilitylevel|disablerestrictedadmin|nolmhash|lsacfgflags|restrictanonymous\w*|everyoneincludesanonymous)|securityproviders\\+wdigest\\+uselogoncredential|terminal server\\+(fdenytsconnections|winstations\\+rdp-tcp\\+(initialprogram|portnumber|securitylayer|userauthentication))|terminal server\\+fsinglesessionperuser|deviceguard\\+\w+|safeboot\\+\w+\\+)</field>
-    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)\\+(lsass|msiexec|services|smss|svchost|system|tiworker|trustedinstaller)(\.exe)?$|^system$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(lsass|msiexec|services|smss|svchost|tiworker|trustedinstaller)\.exe$|^system$</field>
     <description>Security settings of Windows are changed in the registry.</description>
     <mitre>
       <id>T1112</id>
@@ -3819,7 +3852,7 @@
 <group name="enhanced,windows,sysmon,">
   <rule id="116360" level="9">
     <if_sid>61610</if_sid>
-    <field name="win.eventdata.sourceImage" type="pcre2" negate="yes">(?i)^(\W*|system|.*unknown process.*|c:\\+windows\\+(system32|syswow64|winsxs)\\+.*|c:\\+windows\\+sysmon(64)?\.exe|c:\\+program files( \(x86\))?\\+.*|c:\\+programdata\\+microsoft\\+windows defender\\+.*)$</field>
+    <field name="win.eventdata.sourceImage" type="pcre2" negate="yes">(?i)^(\W*|system|((?:&lt;|&amp;lt;)|&amp;lt;)unknown process((?:&gt;|&amp;gt;)|&amp;gt;)|c:\\+windows\\+(system32|syswow64|winsxs)\\+.*|c:\\+windows\\+sysmon(64)?\.exe|c:\\+program files( \(x86\))?\\+.*|c:\\+programdata\\+microsoft\\+windows defender\\+.*)$</field>
     <field name="win.eventdata.targetImage" type="pcre2" negate="yes">(?i)\\+appdata\\+local\\+programs\\+microsoft vs code\\+code\.exe$</field>
     <description>A system program that never uses the network or a helper gets foreign code.</description>
     <mitre>
@@ -3846,7 +3879,7 @@
   <rule id="116364" level="9">
     <if_sid>61653</if_sid>
     <field name="win.eventdata.type" type="pcre2">(?i)image is replaced</field>
-    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^c:\\+(program files|windows\\+(servicing|softwaredistribution|winsxs))</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^c:\\+(program files( \(x86\))?|windows\\+(servicing|softwaredistribution|winsxs))\\+</field>
     <description>A system program that never uses the network or a helper gets foreign code.</description>
     <mitre>
       <id>T1055</id>
@@ -4338,7 +4371,7 @@
 
 <!-- BEGIN enhanced rule 112: Network tool stores WLAN passwords, forwards ports or records traffic
      Why: netsh and pktmon functions that are seldom needed.
-     Known false alarms: Network support. -->
+     Known false alarms: Network support. Left out by name: the network watcher of Azure. An attacker who takes such a name lowers the alarm to level 5, see rule 119440. -->
 <group name="enhanced,windows,sysmon,">
   <rule id="116640" level="9">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
@@ -4531,7 +4564,7 @@
   <rule id="116682" level="10">
     <if_sid>61650</if_sid>
     <field name="win.eventdata.queryName" type="pcre2">(?i)(\.|^)(anydesk|atera|screenconnect)\.com$</field>
-    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)\\+(brave|chrome|firefox|iexplore|msedge|opera)\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(brave|chrome|firefox|iexplore|msedge|opera)\.exe$|^c:\\+users\\+[^\\]+\\+appdata\\+(local|roaming)\\+(google\\+chrome|programs\\+(opera[^\\]*|git|signal-desktop|microsoft vs code)|bravesoftware|vivaldi|mozilla firefox|discord|slack|telegram desktop|github\w*|microsoft\\+(teams|onedrive))\\+</field>
     <description>Remote support tool is started or installed that attackers use a lot.</description>
     <mitre>
       <id>T1219</id>
@@ -4547,7 +4580,7 @@
   <rule id="116800" level="10">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.parentImage" type="pcre2">(?i)\\+(wsmprovhost|winrshost)\.exe$</field>
-    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)\\+(conhost|dism|wsmprovhost)\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(conhost|dism|wsmprovhost)\.exe$</field>
     <field name="win.eventdata.commandLine" type="pcre2" negate="yes">(?i)-noprofile -noninteractive -executionpolicy unrestricted -encodedcommand \W{0,3}(uabvahcazqbyafmaaablagwaba|jgbjaggaywbwac4a|jabiaguazwbpag4a|dwboag8ayqbtagka\b(?![+/])|kabhaguadaatafcabqbpae8aygbqaguaywb0acaalqbdagwayqbzahmatgbhag0azqagafcaaqbuadmamgbfae8acablahiayqb0agkabgbnafmaeqbzahqazqbtackalgbmageacwb0aeiabwbvahqavqbwafqaaqbtagua)|^\W{0,3}([a-z]:\\+[\w\\]+\\+)?chcp(\.com)?\W+65001\W*$</field>
     <description>Program is started by remote management from another computer.</description>
     <mitre>
@@ -4560,7 +4593,7 @@
   <rule id="116801" level="10">
     <if_sid>67027</if_sid>
     <field name="win.eventdata.parentProcessName" type="pcre2">(?i)\\+(wsmprovhost|winrshost)\.exe$</field>
-    <field name="win.eventdata.newProcessName" type="pcre2" negate="yes">(?i)\\+(conhost|dism|wsmprovhost)\.exe$</field>
+    <field name="win.eventdata.newProcessName" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(conhost|dism|wsmprovhost)\.exe$</field>
     <field name="win.eventdata.commandLine" type="pcre2" negate="yes">(?i)-noprofile -noninteractive -executionpolicy unrestricted -encodedcommand \W{0,3}(uabvahcazqbyafmaaablagwaba|jgbjaggaywbwac4a|jabiaguazwbpag4a|dwboag8ayqbtagka\b(?![+/])|kabhaguadaatafcabqbpae8aygbqaguaywb0acaalqbdagwayqbzahmatgbhag0azqagafcaaqbuadmamgbfae8acablahiayqb0agkabgbnafmaeqbzahqazqbtackalgbmageacwb0aeiabwbvahqavqbwafqaaqbtagua)|^\W{0,3}([a-z]:\\+[\w\\]+\\+)?chcp(\.com)?\W+65001\W*$</field>
     <description>Program is started by remote management from another computer.</description>
     <mitre>
@@ -4922,7 +4955,7 @@
   <rule id="116900" level="9">
     <if_sid>61650</if_sid>
     <field name="win.eventdata.queryName" type="pcre2">(?i)(^|\.)(api\.telegram\.org|telegram\.org|t\.me|discordapp\.com|discord\.com|pastebin\.com|paste\.ee|hastebin\.com|ghostbin\.\w+|transfer\.sh|anonfiles\.com|gofile\.io|file\.io|temp\.sh|ngrok\.io|ngrok\.com|ngrok-free\.app|serveo\.net|trycloudflare\.com|portmap\.io|localhost\.run|duckdns\.org|no-ip\.\w+|ddns\.net|hopto\.org|zapto\.org|tinyurl\.com|bit\.ly|ipinfo\.io|api\.ipify\.org|icanhazip\.com|checkip\.amazonaws\.com|checkip\.dyndns\.org|ip-api\.com|ifconfig\.me|whatismyip\.\w+|wtfismyip\.com|ipecho\.net|iplogger\.org|mega\.nz|mega\.co\.nz|webhook\.site|requestbin\.\w+|interact\.sh|oast\.\w+|burpcollaborator\.net|canarytokens\.com|\w+\.onion(\.\w+)?|torproject\.org)$</field>
-    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)\\+(chrome|firefox|msedge|msedgewebview2|iexplore|opera|brave|safari|slack|teams|discord|telegram|onedrive|searchapp|github\w*|git\w*|code|svchost)\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(chrome|firefox|msedge|msedgewebview2|iexplore|opera|brave|safari|slack|teams|discord|telegram|onedrive|searchapp|github\w*|git\w*|code|svchost)\.exe$|^c:\\+users\\+[^\\]+\\+appdata\\+(local|roaming)\\+(google\\+chrome|programs\\+(opera[^\\]*|git|signal-desktop|microsoft vs code)|bravesoftware|vivaldi|mozilla firefox|discord|slack|telegram desktop|github\w*|microsoft\\+(teams|onedrive))\\+</field>
     <description>Script or system tool asks for a name of a chat, paste or tunnel service.</description>
     <mitre>
       <id>T1071.001</id>
@@ -4936,7 +4969,7 @@
   <rule id="116902" level="9">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)https?://(\w+\.)?(telegram\.org/bot|discord(app)?\.com/(api|attachments)|pastebin\.com|paste\.ee)</field>
-    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)\\+(brave|chrome|firefox|iexplore|msedge|opera)\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(brave|chrome|firefox|iexplore|msedge|opera)\.exe$|^c:\\+users\\+[^\\]+\\+appdata\\+(local|roaming)\\+(google\\+chrome|programs\\+(opera[^\\]*|git|signal-desktop|microsoft vs code)|bravesoftware|vivaldi|mozilla firefox|discord|slack|telegram desktop|github\w*|microsoft\\+(teams|onedrive))\\+</field>
     <description>Script or system tool asks for a name of a chat, paste or tunnel service.</description>
     <mitre>
       <id>T1071.001</id>
@@ -4950,7 +4983,7 @@
   <rule id="116903" level="9">
     <if_sid>67027</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)https?://(\w+\.)?(telegram\.org/bot|discord(app)?\.com/(api|attachments)|pastebin\.com|paste\.ee)</field>
-    <field name="win.eventdata.newProcessName" type="pcre2" negate="yes">(?i)\\+(brave|chrome|firefox|iexplore|msedge|opera)\.exe$</field>
+    <field name="win.eventdata.newProcessName" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(brave|chrome|firefox|iexplore|msedge|opera)\.exe$|^c:\\+users\\+[^\\]+\\+appdata\\+(local|roaming)\\+(google\\+chrome|programs\\+(opera[^\\]*|git|signal-desktop|microsoft vs code)|bravesoftware|vivaldi|mozilla firefox|discord|slack|telegram desktop|github\w*|microsoft\\+(teams|onedrive))\\+</field>
     <description>Script or system tool asks for a name of a chat, paste or tunnel service.</description>
     <mitre>
       <id>T1071.001</id>
@@ -5266,7 +5299,7 @@
 
 <!-- BEGIN enhanced rule 134: The print service loads a new driver file or starts a shell
      Why: Known holes in the print service (PrintNightmare).
-     Known false alarms: Installation of printers writes drivers by the service itself. Left out by words: usual calls of the print system. An attacker who copies these words lowers the alarm to level 5, see rule 119720. -->
+     Known false alarms: Installation of printers writes drivers by the service itself. Left out by words: usual calls of the print system. An attacker who copies these words lowers the alarm to level 5, see rule 119720. Left out by name: driver files with the names that Windows itself uses. An attacker who takes such a name lowers the alarm to level 5, see rule 119860. -->
 <group name="enhanced,windows,sysmon,">
   <rule id="117080" level="12">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
@@ -5478,7 +5511,7 @@
     <if_sid>60103,60104,60120</if_sid>
     <field name="win.system.eventID">^4663$</field>
     <field name="win.eventdata.objectName" type="pcre2">(?i)\\+(login data|web data|cookies|local extension settings\\+\w+|key[34]\.db|logins\.json|recentservers\.xml|sitemanager\.xml|winscp 2\\+(sessions|configuration)\S*|intelliforms\\+storage2|azureprofile\.json|tokencache\.dat|msal_token_cache\S*|accesstokens\.json|\.aws\\+credentials|credentials\.db|\.kube\\+config)$</field>
-    <field name="win.eventdata.processName" type="pcre2" negate="yes">(?i)\\+(az|brave|chrome|explorer|filezilla|firefox|iexplore|msedge|msmpeng|opera|python|searchprotocolhost|svchost|vivaldi|winscp)\.exe$</field>
+    <field name="win.eventdata.processName" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(az|brave|chrome|explorer|filezilla|firefox|iexplore|msedge|msmpeng|opera|python|searchprotocolhost|svchost|vivaldi|winscp)\.exe$|^c:\\+users\\+[^\\]+\\+appdata\\+(local|roaming)\\+(google\\+chrome|programs\\+(opera[^\\]*|git|signal-desktop|microsoft vs code)|bravesoftware|vivaldi|mozilla firefox|discord|slack|telegram desktop|github\w*|microsoft\\+(teams|onedrive))\\+</field>
     <description>Stored logins of a browser, a file transfer or a cloud tool are read by a foreign program.</description>
     <mitre>
       <id>T1552.001</id>
@@ -5658,7 +5691,7 @@
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.parentImage" type="pcre2">(?i)\\+services\.exe$</field>
     <field name="win.eventdata.image" type="pcre2">(?i)^[a-z]:\\+windows\\+[^\\]+\.exe$</field>
-    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)\\+sysmon(64)?\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(sysmon(64)?)\.exe$</field>
     <description>The service manager starts a shell or a program straight in the Windows folder.</description>
     <mitre>
       <id>T1569.002</id>
@@ -5672,7 +5705,7 @@
     <if_sid>67027</if_sid>
     <field name="win.eventdata.parentProcessName" type="pcre2">(?i)\\+services\.exe$</field>
     <field name="win.eventdata.newProcessName" type="pcre2">(?i)^[a-z]:\\+windows\\+[^\\]+\.exe$</field>
-    <field name="win.eventdata.newProcessName" type="pcre2" negate="yes">(?i)\\+sysmon(64)?\.exe$</field>
+    <field name="win.eventdata.newProcessName" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(sysmon(64)?)\.exe$</field>
     <description>The service manager starts a shell or a program straight in the Windows folder.</description>
     <mitre>
       <id>T1569.002</id>
@@ -5800,7 +5833,7 @@
   <rule id="116060" level="12">
     <if_sid>61615,92300</if_sid>
     <field name="win.eventdata.targetObject" type="pcre2">(?i)\\+office\\+[\d.]+\\+outlook\\+(loadmacroprovideronboot|security\\+level|options\\+general\\+pont_string|webview\\+.*\\+url)$</field>
-    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)\\+(outlook|svchost)\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(outlook|svchost)\.exe$</field>
     <description>Outlook or Office is made to load macros or a foreign project.</description>
     <mitre>
       <id>T1137</id>
@@ -5812,7 +5845,7 @@
   <rule id="116062" level="12">
     <if_sid>61613,92216</if_sid>
     <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\+microsoft\\+outlook\\+vbaproject\.otm$</field>
-    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)\\+outlook\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(outlook)\.exe$</field>
     <description>Outlook or Office is made to load macros or a foreign project.</description>
     <mitre>
       <id>T1137</id>
@@ -5829,7 +5862,7 @@
   <rule id="116080" level="11">
     <if_sid>61615,92300</if_sid>
     <field name="win.eventdata.targetObject" type="pcre2">(?i)(\\+explorer\\+(user )?shell folders\\+(common )?startup|\\+services\\+ntds\\+(lsadbextpt|directoryserviceextpt)|\\+appcompatflags\\+telemetrycontroller\\+.*\\+command)$</field>
-    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)\\+(explorer|lsass|msiexec|setup|svchost|userinit)\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(explorer|lsass|msiexec|setup|svchost|userinit)\.exe$</field>
     <description>Start folder is moved, or a rarely known library entry of a service is set.</description>
     <mitre>
       <id>T1547.001</id>
@@ -5843,7 +5876,7 @@
     <if_sid>61615,92300</if_sid>
     <field name="win.eventdata.targetObject" type="pcre2">(?i)\\+services\\+remoteaccess\\+routermanagers\\+ip\w*\\+</field>
     <field name="win.eventdata.details" type="pcre2">(?i)\.dll</field>
-    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)\\+(msiexec|svchost|tiworker)\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(msiexec|svchost|tiworker)\.exe$</field>
     <description>Start folder is moved, or a rarely known library entry of a service is set.</description>
     <mitre>
       <id>T1547.001</id>
@@ -6009,7 +6042,7 @@
   <rule id="116462" level="13">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\+sfc\.exe$</field>
-    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)\\+windows\\+</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^c:\\+windows\\++(?!(debug|tasks|temp|tracing)\\+)</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)\s-k\b</field>
     <description>Tool that blinds protection software is named on the command line.</description>
     <mitre>
@@ -6021,7 +6054,7 @@
   <rule id="116463" level="13">
     <if_sid>67027</if_sid>
     <field name="win.eventdata.newProcessName" type="pcre2">(?i)\\+sfc\.exe$</field>
-    <field name="win.eventdata.newProcessName" type="pcre2" negate="yes">(?i)\\+windows\\+</field>
+    <field name="win.eventdata.newProcessName" type="pcre2" negate="yes">(?i)^c:\\+windows\\++(?!(debug|tasks|temp|tracing)\\+)</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)\s-k\b</field>
     <description>Tool that blinds protection software is named on the command line.</description>
     <mitre>
@@ -6088,7 +6121,7 @@
   <rule id="117180" level="11">
     <if_sid>61610</if_sid>
     <field name="win.eventdata.targetImage" type="pcre2">(?i)\\+(brave|chrome|firefox|iexplore|msedge|opera)\.exe$</field>
-    <field name="win.eventdata.sourceImage" type="pcre2" negate="yes">(?i)\\+(firefox|chrome|msedge|iexplore|brave|opera|csrss|svchost|dwm|sysmon(64)?|msmpeng|vboxtray|vmtoolsd)\.exe$</field>
+    <field name="win.eventdata.sourceImage" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(firefox|chrome|msedge|iexplore|brave|opera|csrss|svchost|dwm|sysmon(64)?|msmpeng|vboxtray|vmtoolsd)\.exe$|^c:\\+users\\+[^\\]+\\+appdata\\+(local|roaming)\\+(google\\+chrome|programs\\+(opera[^\\]*|git|signal-desktop|microsoft vs code)|bravesoftware|vivaldi|mozilla firefox|discord|slack|telegram desktop|github\w*|microsoft\\+(teams|onedrive))\\+</field>
     <description>Foreign program starts a thread inside of a browser.</description>
     <mitre>
       <id>T1055</id>
@@ -6224,6 +6257,267 @@
   </rule>
 </group>
 <!-- END enhanced rule 144 -->
+
+<!-- BEGIN enhanced rule 35: Program from the desktop, a public or a temporary folder talks to the network
+     Why: Installed programs lie elsewhere. A program that somebody dropped here and that calls out is worth a look.
+     Known false alarms: Programs that people keep on the desktop or in a folder of their own, such as portable tools. On our quiet days there was none; in a company with many of them name their folder. -->
+<group name="enhanced,windows,sysmon,">
+  <rule id="115100" level="8">
+    <if_sid>61605,92101,92108</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)^[a-z]:\\+(users\\+(public\\+|[^\\]+\\+((desktop|documents|music|pictures|videos)\\+|appdata\\+(locallow|local|roaming)\\+([^\\]+\.(com|exe|pif|scr)$|temp\\+(\d\\+)?[^\\]+\.(com|exe|pif|scr)$)))|(temp|tmp|perflogs|intel|windows\\+(debug|tasks|tracing))\\+|windows\\+temp\\+[^\\]+\.(com|exe|pif|scr)$|programdata\\+[^\\]+\.(com|exe|pif|scr)$|\$recycle\.bin\\+)</field>
+    <field name="win.eventdata.initiated" type="pcre2">(?i)true</field>
+    <description>Program from the desktop, a public or a temporary folder talks to the network.</description>
+    <mitre>
+      <id>T1071.001</id>
+      <id>T1204.002</id>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,windows,sysmon,">
+  <rule id="115102" level="8">
+    <if_sid>61650</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)^[a-z]:\\+(users\\+(public\\+|[^\\]+\\+((desktop|documents|music|pictures|videos)\\+|appdata\\+(locallow|local|roaming)\\+([^\\]+\.(com|exe|pif|scr)$|temp\\+(\d\\+)?[^\\]+\.(com|exe|pif|scr)$)))|(temp|tmp|perflogs|intel|windows\\+(debug|tasks|tracing))\\+|windows\\+temp\\+[^\\]+\.(com|exe|pif|scr)$|programdata\\+[^\\]+\.(com|exe|pif|scr)$|\$recycle\.bin\\+)</field>
+    <description>Program from the desktop, a public or a temporary folder talks to the network.</description>
+    <mitre>
+      <id>T1071.001</id>
+      <id>T1204.002</id>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 35 -->
+
+<!-- BEGIN enhanced rule 36: Program from the desktop, a public or a temporary folder loads the libraries of .NET, tasks, passwords or the directory
+     Why: Attack programs need these parts of Windows; most portable tools do not.
+     Known false alarms: Programs that people keep on the desktop or in a folder of their own, such as portable tools. On our quiet days there was none; in a company with many of them name their folder. -->
+<group name="enhanced,windows,sysmon,">
+  <rule id="115120" level="8">
+    <if_sid>61609</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)^[a-z]:\\+(users\\+(public\\+|[^\\]+\\+((desktop|documents|music|pictures|videos)\\+|appdata\\+(locallow|local|roaming)\\+([^\\]+\.(com|exe|pif|scr)$|temp\\+(\d\\+)?[^\\]+\.(com|exe|pif|scr)$)))|(temp|tmp|perflogs|intel|windows\\+(debug|tasks|tracing))\\+|windows\\+temp\\+[^\\]+\.(com|exe|pif|scr)$|programdata\\+[^\\]+\.(com|exe|pif|scr)$|\$recycle\.bin\\+)</field>
+    <field name="win.eventdata.imageLoaded" type="pcre2">(?i)\\+(clr|mscoree|mscoreei|clrjit|taskschd|vaultcli|samlib|wbemprox|dbghelp|dbgcore|credui|wldap32|activeds|bitsproxy|cryptdll|winscard|mstscax|system\.management\.automation[^\\]*)\.dll$</field>
+    <description>Program from the desktop, a public or a temporary folder loads the libraries of .NET, tasks, passwords or the directory.</description>
+    <mitre>
+      <id>T1204.002</id>
+      <id>T1620</id>
+      <id>T1129</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 36 -->
+
+<!-- BEGIN enhanced rule 37: Program from the desktop, a public or a temporary folder starts a tool of Windows
+     Why: Shells, scripts and tools for looking around, started by a program that is not installed.
+     Known false alarms: Programs that people keep on the desktop or in a folder of their own, such as portable tools. On our quiet days there was none; in a company with many of them name their folder. -->
+<group name="enhanced,windows,sysmon,">
+  <rule id="115140" level="9">
+    <if_sid>61603,92025,92028,92042,92069</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)^[a-z]:\\+(users\\+(public\\+|[^\\]+\\+((desktop|documents|music|pictures|videos)\\+|appdata\\+(locallow|local|roaming)\\+([^\\]+\.(com|exe|pif|scr)$|temp\\+(\d\\+)?[^\\]+\.(com|exe|pif|scr)$)))|(temp|tmp|perflogs|intel|windows\\+(debug|tasks|tracing))\\+|windows\\+temp\\+[^\\]+\.(com|exe|pif|scr)$|programdata\\+[^\\]+\.(com|exe|pif|scr)$|\$recycle\.bin\\+)</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)^[a-z]:\\+windows\\+(system32|syswow64)\\+(.*\\+)?(cmd|powershell|pwsh|wscript|cscript|mshta|rundll32|regsvr32|reg|sc|net1?|schtasks|taskkill|tasklist|wmic|netsh|whoami|ipconfig|systeminfo|nltest|certutil|bitsadmin|vssadmin|wevtutil|bcdedit|attrib|icacls|takeown|pkgmgr|dism|msbuild|ping|nslookup|arp|route|quser|query|at|cmdkey|fodhelper|eventvwr|dllhost|svchost|explorer|notepad|calc)\.exe$</field>
+    <description>Program from the desktop, a public or a temporary folder starts a tool of Windows.</description>
+    <mitre>
+      <id>T1059</id>
+      <id>T1204.002</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,windows,security_event,">
+  <rule id="115141" level="9">
+    <if_sid>67027</if_sid>
+    <field name="win.eventdata.parentProcessName" type="pcre2">(?i)^[a-z]:\\+(users\\+(public\\+|[^\\]+\\+((desktop|documents|music|pictures|videos)\\+|appdata\\+(locallow|local|roaming)\\+([^\\]+\.(com|exe|pif|scr)$|temp\\+(\d\\+)?[^\\]+\.(com|exe|pif|scr)$)))|(temp|tmp|perflogs|intel|windows\\+(debug|tasks|tracing))\\+|windows\\+temp\\+[^\\]+\.(com|exe|pif|scr)$|programdata\\+[^\\]+\.(com|exe|pif|scr)$|\$recycle\.bin\\+)</field>
+    <field name="win.eventdata.newProcessName" type="pcre2">(?i)^[a-z]:\\+windows\\+(system32|syswow64)\\+(.*\\+)?(cmd|powershell|pwsh|wscript|cscript|mshta|rundll32|regsvr32|reg|sc|net1?|schtasks|taskkill|tasklist|wmic|netsh|whoami|ipconfig|systeminfo|nltest|certutil|bitsadmin|vssadmin|wevtutil|bcdedit|attrib|icacls|takeown|pkgmgr|dism|msbuild|ping|nslookup|arp|route|quser|query|at|cmdkey|fodhelper|eventvwr|dllhost|svchost|explorer|notepad|calc)\.exe$</field>
+    <description>Program from the desktop, a public or a temporary folder starts a tool of Windows.</description>
+    <mitre>
+      <id>T1059</id>
+      <id>T1204.002</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 37 -->
+
+<!-- BEGIN enhanced rule 38: Program is started from the desktop, a public or a temporary folder
+     Why: First sign of a dropped program.
+     Known false alarms: Programs that people keep on the desktop or in a folder of their own, such as portable tools. On our quiet days there was none; in a company with many of them name their folder. -->
+<group name="enhanced,windows,sysmon,">
+  <rule id="115160" level="7">
+    <if_sid>61603,92025,92028,92042,92069</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)^[a-z]:\\+(users\\+(public\\+|[^\\]+\\+((desktop|documents|music|pictures|videos)\\+|appdata\\+(locallow|local|roaming)\\+([^\\]+\.(com|exe|pif|scr)$|temp\\+(\d\\+)?[^\\]+\.(com|exe|pif|scr)$)))|(temp|tmp|perflogs|intel|windows\\+(debug|tasks|tracing))\\+|windows\\+temp\\+[^\\]+\.(com|exe|pif|scr)$|programdata\\+[^\\]+\.(com|exe|pif|scr)$|\$recycle\.bin\\+)</field>
+    <description>Program is started from the desktop, a public or a temporary folder.</description>
+    <mitre>
+      <id>T1204.002</id>
+      <id>T1036.005</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,windows,security_event,">
+  <rule id="115161" level="7">
+    <if_sid>67027</if_sid>
+    <field name="win.eventdata.newProcessName" type="pcre2">(?i)^[a-z]:\\+(users\\+(public\\+|[^\\]+\\+((desktop|documents|music|pictures|videos)\\+|appdata\\+(locallow|local|roaming)\\+([^\\]+\.(com|exe|pif|scr)$|temp\\+(\d\\+)?[^\\]+\.(com|exe|pif|scr)$)))|(temp|tmp|perflogs|intel|windows\\+(debug|tasks|tracing))\\+|windows\\+temp\\+[^\\]+\.(com|exe|pif|scr)$|programdata\\+[^\\]+\.(com|exe|pif|scr)$|\$recycle\.bin\\+)</field>
+    <description>Program is started from the desktop, a public or a temporary folder.</description>
+    <mitre>
+      <id>T1204.002</id>
+      <id>T1036.005</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,windows,sysmon,">
+  <rule id="115162" level="7">
+    <if_sid>61603,92025,92028,92042,92069</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)^[a-z]:\\+users\\+[^\\]+\\+downloads\\+</field>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\+(bash|cmd|cscript|mshta|powershell|pwsh|regsvr32|rundll32|wmiprvse|wscript)\.exe$</field>
+    <description>Program is started from the desktop, a public or a temporary folder.</description>
+    <mitre>
+      <id>T1204.002</id>
+      <id>T1036.005</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,windows,security_event,">
+  <rule id="115163" level="7">
+    <if_sid>67027</if_sid>
+    <field name="win.eventdata.newProcessName" type="pcre2">(?i)^[a-z]:\\+users\\+[^\\]+\\+downloads\\+</field>
+    <field name="win.eventdata.parentProcessName" type="pcre2">(?i)\\+(bash|cmd|cscript|mshta|powershell|pwsh|regsvr32|rundll32|wmiprvse|wscript)\.exe$</field>
+    <description>Program is started from the desktop, a public or a temporary folder.</description>
+    <mitre>
+      <id>T1204.002</id>
+      <id>T1036.005</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 38 -->
+
+<!-- BEGIN enhanced rule 69: Unsigned library is loaded from a folder of a user
+     Why: By a part of Windows from any such folder, or by any program from the desktop, a public or a temporary folder.
+     Known false alarms: Add ins that are written in house. -->
+<group name="enhanced,windows,sysmon,">
+  <rule id="115780" level="9">
+    <if_sid>61609</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)^c:\\+windows\\+(microsoft\.net|system32|syswow64)\\+</field>
+    <field name="win.eventdata.imageLoaded" type="pcre2">(?i)^[a-z]:\\+(users|programdata|temp|tmp|perflogs|intel|windows\\+(debug|tasks|temp|tracing))\\+.*\.(cpl|dat|dll|ocx|txt|xll)$</field>
+    <field name="win.eventdata.signed" type="pcre2">(?i)false</field>
+    <description>Unsigned library is loaded from a folder of a user.</description>
+    <mitre>
+      <id>T1574.001</id>
+      <id>T1574.002</id>
+      <id>T1129</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,windows,sysmon,">
+  <rule id="115782" level="9">
+    <if_sid>61609</if_sid>
+    <field name="win.eventdata.imageLoaded" type="pcre2">(?i)^[a-z]:\\+(users\\+(public|[^\\]+\\+(desktop|documents|music|pictures|videos))|temp|tmp|perflogs|intel)\\+.*\.(cpl|dll|ocx)$</field>
+    <field name="win.eventdata.signed" type="pcre2">(?i)false</field>
+    <description>Unsigned library is loaded from a folder of a user.</description>
+    <mitre>
+      <id>T1574.001</id>
+      <id>T1574.002</id>
+      <id>T1129</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 69 -->
+
+<!-- BEGIN enhanced rule 85: Foreign program carries PowerShell inside of itself
+     Why: Each PowerShell writes a small test file at its start. Here a program outside of the protected folders wrote it, so PowerShell runs without powershell.exe.
+     Known false alarms: Development tools with an own PowerShell. -->
+<group name="enhanced,windows,sysmon,">
+  <rule id="116100" level="10">
+    <if_sid>61613,92216</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\+__PSScriptPolicyTest_</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)</field>
+    <description>Foreign program carries PowerShell inside of itself.</description>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1620</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,windows,sysmon,">
+  <rule id="116102" level="10">
+    <if_sid>61603,92025,92028,92042,92069</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)__PSScriptPolicyTest_</field>
+    <description>Foreign program carries PowerShell inside of itself.</description>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1620</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,windows,security_event,">
+  <rule id="116103" level="10">
+    <if_sid>67027</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)__PSScriptPolicyTest_</field>
+    <description>Foreign program carries PowerShell inside of itself.</description>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1620</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 85 -->
+
+<!-- BEGIN enhanced rule 89: Command line or script tool writes to a protected place of the registry
+     Why: Settings of Windows, policies, services and the start environment, written by reg, regedit or a script host.
+     Known false alarms: Set up scripts. -->
+<group name="enhanced,windows,sysmon,">
+  <rule id="116180" level="8">
+    <if_sid>61615,92300</if_sid>
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)^hk(lm|u\\+[^\\]+)\\+(software\\+(wow6432node\\+)?(microsoft\\+(windows|windows nt|office|windows defender\w*|\.netframework|internet explorer|terminal server client|command processor)\\+|policies\\+)|system\\+(currentcontrolset|controlset\d+)\\+(control|services)\\+|environment\\+|control panel\\+)</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\+(cscript|mshta|regedit|regini|reg|wscript)\.exe$</field>
+    <field name="win.eventdata.targetObject" type="pcre2" negate="yes">(?i)\\+(applets\\+regedit|bam|commandstore\\+shell|internet settings\\+5\.0|internet settings\\+cache|muicache|notifications\\+data|recentdocs|savedlegacysettings|sessioninfo|userassist|zonemap)\b</field>
+    <description>Command line or script tool writes to a protected place of the registry.</description>
+    <mitre>
+      <id>T1112</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 89 -->
+
+<!-- BEGIN enhanced rule 146: File that Windows or Python runs by itself is written
+     Why: Script straight in the system folder, or a start file of Python.
+     Known false alarms: Set up of Python environments in a user folder. -->
+<group name="enhanced,windows,sysmon,">
+  <rule id="117320" level="9">
+    <if_sid>61613,92216</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)^[a-z]:\\+windows\\+(system32|syswow64)\\+[^\\]+\.(bat|cmd|hta|js|ps1|vbs)$</field>
+    <description>File that Windows or Python runs by itself is written.</description>
+    <mitre>
+      <id>T1546</id>
+      <id>T1546.018</id>
+      <id>T1547</id>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,windows,sysmon,">
+  <rule id="117322" level="9">
+    <if_sid>61613,92216</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\+(lib|site-packages)\\+(sitecustomize|usercustomize)\.py$|\\+users\\+.*\\+site-packages\\+[^\\]+\.pth$</field>
+    <description>File that Windows or Python runs by itself is written.</description>
+    <mitre>
+      <id>T1546</id>
+      <id>T1546.018</id>
+      <id>T1547</id>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,windows,sysmon,">
+  <rule id="117324" level="9">
+    <if_sid>61613,92216</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)^c:\\+windows\\+(system32|syswow64)\\+([^\\]+\\+)?[^\\]+\.(cpl|dll|exe|ocx|scr|sys)$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\+(bitsadmin|certutil|cmd|cscript|curl|esentutl|expand|makecab|mshta|powershell|print|pwsh|regsvr32|replace|robocopy|rundll32|wmic|wscript|xcopy)\.exe$</field>
+    <description>File that Windows or Python runs by itself is written.</description>
+    <mitre>
+      <id>T1546</id>
+      <id>T1546.018</id>
+      <id>T1547</id>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 146 -->
 
 <!-- BEGIN enhanced rule 254: Looks like a known harmless case of: PowerShell starts with a hidden or encoded command
      Why: Rule block 20 leaves out the known first commands of Ansible over WinRM, known by words only. So that nothing vanishes, it is noted here.
@@ -6569,7 +6863,7 @@
   <rule id="119700" level="5">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.parentImage" type="pcre2">(?i)\\+(wsmprovhost|winrshost)\.exe$</field>
-    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)\\+(conhost|dism|wsmprovhost)\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(conhost|dism|wsmprovhost)\.exe$</field>
     <description>Looks like a known harmless case of: Program is started by remote management from another computer.</description>
     <mitre>
       <id>T1021.006</id>
@@ -6581,7 +6875,7 @@
   <rule id="119701" level="5">
     <if_sid>67027</if_sid>
     <field name="win.eventdata.parentProcessName" type="pcre2">(?i)\\+(wsmprovhost|winrshost)\.exe$</field>
-    <field name="win.eventdata.newProcessName" type="pcre2" negate="yes">(?i)\\+(conhost|dism|wsmprovhost)\.exe$</field>
+    <field name="win.eventdata.newProcessName" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(conhost|dism|wsmprovhost)\.exe$</field>
     <description>Looks like a known harmless case of: Program is started by remote management from another computer.</description>
     <mitre>
       <id>T1021.006</id>
@@ -6621,3 +6915,240 @@
   </rule>
 </group>
 <!-- END enhanced rule 266 -->
+
+<!-- BEGIN enhanced rule 269: Looks like a known harmless case of: Known words of the password tool Mimikatz or a relative of it
+     Why: Rule block 5 leaves out Perl, Ruby, Rust and Python, whose own modules look the same, known by name only. So that nothing vanishes, it is noted here.
+     Known false alarms: Mostly harmless. An attacker who takes such a name gets this level 5 instead of level 14. -->
+<group name="enhanced,windows,sysmon,">
+  <rule id="119780" level="5">
+    <if_sid>61603,92025,92028,92042,92069</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(^|[\s\x22'])(?!std::)[a-z]{4,10}::[a-z]{3,20}([\s\x22'/]|$)</field>
+    <description>Looks like a known harmless case of: Known words of the password tool Mimikatz or a relative of it.</description>
+    <mitre>
+      <id>T1003</id>
+      <id>T1003.001</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,windows,security_event,">
+  <rule id="119781" level="5">
+    <if_sid>67027</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(^|[\s\x22'])(?!std::)[a-z]{4,10}::[a-z]{3,20}([\s\x22'/]|$)</field>
+    <description>Looks like a known harmless case of: Known words of the password tool Mimikatz or a relative of it.</description>
+    <mitre>
+      <id>T1003</id>
+      <id>T1003.001</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 269 -->
+
+<!-- BEGIN enhanced rule 270: Looks like a known harmless case of: A scheduled task that runs a script tool or a file from a user folder is created
+     Why: Rule block 70 leaves out tasks in the folders of Windows, Office, OneDrive, Google, Mozilla and Adobe, known by name only. So that nothing vanishes, it is noted here.
+     Known false alarms: Mostly harmless. An attacker who takes such a name gets this level 5 instead of level 10. -->
+<group name="enhanced,windows,security_event,">
+  <rule id="119800" level="5">
+    <if_sid>60103,60104,60120</if_sid>
+    <field name="win.system.eventID">^4698$</field>
+    <field name="win.eventdata.taskContent" type="pcre2">(?is)(powershell|mshta|rundll32|regsvr32|wscript|cscript|cmd(\.exe)?(?:&amp;|&amp;amp;)?\W|\\+(appdata|perflogs|programdata|temp|users)\\+).{0,2000}(/command|/exec|arguments)</field>
+    <description>Looks like a known harmless case of: A scheduled task that runs a script tool or a file from a user folder is created.</description>
+    <mitre>
+      <id>T1053.005</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 270 -->
+
+<!-- BEGIN enhanced rule 271: Looks like a known harmless case of: Autostart entry points to a script tool or a file in a user folder
+     Why: Rule block 74 leaves out the clean up of OneDrive, installers that go on after a restart, and one wallpaper script, known by name only. So that nothing vanishes, it is noted here.
+     Known false alarms: Mostly harmless. An attacker who takes such a name gets this level 5 instead of level 11. -->
+<group name="enhanced,windows,sysmon,">
+  <rule id="119820" level="5">
+    <if_sid>61615,92300</if_sid>
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)\\+microsoft\\+windows\\+currentversion\\+(policies\\+explorer\\+)?run\w*\\+</field>
+    <field name="win.eventdata.details" type="pcre2">(?i)(powershell|pwsh|mshta|rundll32|regsvr32|wscript|cscript|cmd(\.exe)?\W+/|\.(bat|cmd|hta|jse|js|ps1|scr|sct|vbs)\b|\\+(programdata|temp|tmp|users\\+public)\\+|\\+appdata\\+roaming\\+[^\\]+\.exe|https?:)</field>
+    <description>Looks like a known harmless case of: Autostart entry points to a script tool or a file in a user folder.</description>
+    <mitre>
+      <id>T1547.001</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,windows,sysmon,">
+  <rule id="119822" level="5">
+    <if_sid>61613,92216</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\+start menu\\+programs\\+startup\\+.*\.(bat|cmd|dll|exe|hta|jse|js|lnk|ps1|scr|url|vbe|vbs)$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)^c:\\+(windows\\++(?!(debug|tasks|temp|tracing)\\+)|program files( \(x86\))?\\+|programdata\\+microsoft\\+windows defender\\+)(.*\\+)?(msiexec|explorer|onenotem?|svchost|tiworker|setup)\.exe$</field>
+    <description>Looks like a known harmless case of: Autostart entry points to a script tool or a file in a user folder.</description>
+    <mitre>
+      <id>T1547.001</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 271 -->
+
+<!-- BEGIN enhanced rule 272: Looks like a known harmless case of: Security settings of Windows are changed in the registry
+     Why: Rule block 94 leaves out programs with the name of an installer, known by name only. So that nothing vanishes, it is noted here.
+     Known false alarms: Mostly harmless. An attacker who takes such a name gets this level 5 instead of level 10. -->
+<group name="enhanced,windows,sysmon,">
+  <rule id="119840" level="5">
+    <if_sid>61615,92300</if_sid>
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)\\+(windowsupdate\\+(au\\+)?(auoptions|autoinstallminorupdates|disablewindowsupdateaccess|donotconnecttowindowsupdateinternetlocations|noautoupdate|setdisableuxwuaccess|useuwserver|usewuserver|wuserver)|system\\+enablesmartscreen|explorer\\+smartscreenenabled|fve\\+\w+|terminal services\\+\w+|internet settings\\+(autoconfigurl|proxyenable|proxyserver)|explorer\\+advanced\\+(hidden|hidefileext|showcompcolor|showinfotip|showsuperhidden)|client\\+trustedhosts|wsman\\+\w+|winrm\\+(client|service)\\+\w+|terminal server client\\+\w+)$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\+(reg|regedit|powershell|pwsh|cmd|wscript|cscript|rundll32|regsvr32|mshta|python\w*)\.exe$|\\+(perflogs|programdata|temp|users)\\+.*\.exe$</field>
+    <description>Looks like a known harmless case of: Security settings of Windows are changed in the registry.</description>
+    <mitre>
+      <id>T1112</id>
+      <id>T1562.001</id>
+      <id>T1491.001</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 272 -->
+
+<!-- BEGIN enhanced rule 273: Looks like a known harmless case of: The print service loads a new driver file or starts a shell
+     Why: Rule block 134 leaves out driver files with the names that Windows itself uses, known by name only. So that nothing vanishes, it is noted here.
+     Known false alarms: Mostly harmless. An attacker who takes such a name gets this level 5 instead of level 12. -->
+<group name="enhanced,windows,sysmon,">
+  <rule id="119860" level="5">
+    <if_sid>61613,92216</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\+spool\\+drivers\\+(x64|w32x86)\\+\d\\+(old\\+)?\d*\\?\w+\.dll$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\+spoolsv\.exe$</field>
+    <description>Looks like a known harmless case of: The print service loads a new driver file or starts a shell.</description>
+    <mitre>
+      <id>T1068</id>
+      <id>T1547.012</id>
+      <id>T1569</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 273 -->
+
+<!-- BEGIN enhanced rule 252: Looks like a known harmless case of: Network tool stores WLAN passwords, forwards ports or records traffic
+     Why: Rule block 112 leaves out the network watcher of Azure, known by name only. So that nothing vanishes, it is noted here.
+     Known false alarms: Mostly harmless. An attacker who takes such a name gets this level 5 instead of level 9. -->
+<group name="enhanced,windows,sysmon,">
+  <rule id="119440" level="5">
+    <if_sid>61603,92025,92028,92042,92069</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\+netsh\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)key\W*=\W*clear|portproxy\W.{0,20}add|trace\W+start</field>
+    <description>Looks like a known harmless case of: Network tool stores WLAN passwords, forwards ports or records traffic.</description>
+    <mitre>
+      <id>T1016</id>
+      <id>T1090.001</id>
+      <id>T1040</id>
+      <id>T1555</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,windows,security_event,">
+  <rule id="119441" level="5">
+    <if_sid>67027</if_sid>
+    <field name="win.eventdata.newProcessName" type="pcre2">(?i)\\+netsh\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)key\W*=\W*clear|portproxy\W.{0,20}add|trace\W+start</field>
+    <description>Looks like a known harmless case of: Network tool stores WLAN passwords, forwards ports or records traffic.</description>
+    <mitre>
+      <id>T1016</id>
+      <id>T1090.001</id>
+      <id>T1040</id>
+      <id>T1555</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 252 -->
+
+<!-- BEGIN enhanced rule 253: Program in the folder of a known browser or chat program in the user profile did something that is an alarm for others
+     Why: Rule blocks 15, 78, 114, 125 and 139 leave out browsers and chat programs that lie in the user profile. The user can write there, so each case is noted here.
+     Known false alarms: Mostly harmless. An attacker who uses such a folder gets this level 5 instead of level 9 to 11. -->
+<group name="enhanced,windows,sysmon,">
+  <rule id="119460" level="5">
+    <if_sid>61615,92300</if_sid>
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)^hku\\+.*[\\_]classes\\+(wow6432node\\+)?clsid\\+\{[^}]+\}\\+(inprocserver32|localserver32|scriptleturl|treatas)</field>
+    <field name="win.eventdata.details" type="pcre2">(?i)(\\+users\\+public|\\+temp\\+|\\+programdata\\+[^\\]+\.dll|\\+perflogs\\+|https?:|scrobj|\.(sct|cpl)\b|\\+appdata\\+roaming\\+[^\\]+\.dll)</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)^c:\\+users\\+[^\\]+\\+appdata\\+(local|roaming)\\+(google\\+chrome|programs\\+(opera[^\\]*|git|signal-desktop|microsoft vs code)|bravesoftware|vivaldi|mozilla firefox|discord|slack|telegram desktop|github\w*|microsoft\\+(teams|onedrive))\\+</field>
+    <description>Program in the folder of a known browser or chat program in the user profile did something that is an alarm for others.</description>
+    <mitre>
+      <id>T1036.005</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,windows,sysmon,">
+  <rule id="119462" level="5">
+    <if_sid>61650</if_sid>
+    <field name="win.eventdata.queryName" type="pcre2">(?i)(\.|^)(anydesk|atera|screenconnect)\.com$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)^c:\\+users\\+[^\\]+\\+appdata\\+(local|roaming)\\+(google\\+chrome|programs\\+(opera[^\\]*|git|signal-desktop|microsoft vs code)|bravesoftware|vivaldi|mozilla firefox|discord|slack|telegram desktop|github\w*|microsoft\\+(teams|onedrive))\\+</field>
+    <description>Program in the folder of a known browser or chat program in the user profile did something that is an alarm for others.</description>
+    <mitre>
+      <id>T1036.005</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,windows,sysmon,">
+  <rule id="119464" level="5">
+    <if_sid>61650</if_sid>
+    <field name="win.eventdata.queryName" type="pcre2">(?i)(^|\.)(api\.telegram\.org|telegram\.org|t\.me|discordapp\.com|discord\.com|pastebin\.com|paste\.ee|hastebin\.com|ghostbin\.\w+|transfer\.sh|anonfiles\.com|gofile\.io|file\.io|temp\.sh|ngrok\.io|ngrok\.com|ngrok-free\.app|serveo\.net|trycloudflare\.com|portmap\.io|localhost\.run|duckdns\.org|no-ip\.\w+|ddns\.net|hopto\.org|zapto\.org|tinyurl\.com|bit\.ly|ipinfo\.io|api\.ipify\.org|icanhazip\.com|checkip\.amazonaws\.com|checkip\.dyndns\.org|ip-api\.com|ifconfig\.me|whatismyip\.\w+|wtfismyip\.com|ipecho\.net|iplogger\.org|mega\.nz|mega\.co\.nz|webhook\.site|requestbin\.\w+|interact\.sh|oast\.\w+|burpcollaborator\.net|canarytokens\.com|\w+\.onion(\.\w+)?|torproject\.org)$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)^c:\\+users\\+[^\\]+\\+appdata\\+(local|roaming)\\+(google\\+chrome|programs\\+(opera[^\\]*|git|signal-desktop|microsoft vs code)|bravesoftware|vivaldi|mozilla firefox|discord|slack|telegram desktop|github\w*|microsoft\\+(teams|onedrive))\\+</field>
+    <description>Program in the folder of a known browser or chat program in the user profile did something that is an alarm for others.</description>
+    <mitre>
+      <id>T1036.005</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,windows,sysmon,">
+  <rule id="119466" level="5">
+    <if_sid>61603,92025,92028,92042,92069</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)https?://(\w+\.)?(telegram\.org/bot|discord(app)?\.com/(api|attachments)|pastebin\.com|paste\.ee)</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)^c:\\+users\\+[^\\]+\\+appdata\\+(local|roaming)\\+(google\\+chrome|programs\\+(opera[^\\]*|git|signal-desktop|microsoft vs code)|bravesoftware|vivaldi|mozilla firefox|discord|slack|telegram desktop|github\w*|microsoft\\+(teams|onedrive))\\+</field>
+    <description>Program in the folder of a known browser or chat program in the user profile did something that is an alarm for others.</description>
+    <mitre>
+      <id>T1036.005</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,windows,security_event,">
+  <rule id="119467" level="5">
+    <if_sid>67027</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)https?://(\w+\.)?(telegram\.org/bot|discord(app)?\.com/(api|attachments)|pastebin\.com|paste\.ee)</field>
+    <field name="win.eventdata.newProcessName" type="pcre2">(?i)^c:\\+users\\+[^\\]+\\+appdata\\+(local|roaming)\\+(google\\+chrome|programs\\+(opera[^\\]*|git|signal-desktop|microsoft vs code)|bravesoftware|vivaldi|mozilla firefox|discord|slack|telegram desktop|github\w*|microsoft\\+(teams|onedrive))\\+</field>
+    <description>Program in the folder of a known browser or chat program in the user profile did something that is an alarm for others.</description>
+    <mitre>
+      <id>T1036.005</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,windows,security_event,">
+  <rule id="119468" level="5">
+    <if_sid>60103,60104,60120</if_sid>
+    <field name="win.system.eventID">^4663$</field>
+    <field name="win.eventdata.objectName" type="pcre2">(?i)\\+(login data|web data|cookies|local extension settings\\+\w+|key[34]\.db|logins\.json|recentservers\.xml|sitemanager\.xml|winscp 2\\+(sessions|configuration)\S*|intelliforms\\+storage2|azureprofile\.json|tokencache\.dat|msal_token_cache\S*|accesstokens\.json|\.aws\\+credentials|credentials\.db|\.kube\\+config)$</field>
+    <field name="win.eventdata.processName" type="pcre2">(?i)^c:\\+users\\+[^\\]+\\+appdata\\+(local|roaming)\\+(google\\+chrome|programs\\+(opera[^\\]*|git|signal-desktop|microsoft vs code)|bravesoftware|vivaldi|mozilla firefox|discord|slack|telegram desktop|github\w*|microsoft\\+(teams|onedrive))\\+</field>
+    <description>Program in the folder of a known browser or chat program in the user profile did something that is an alarm for others.</description>
+    <mitre>
+      <id>T1036.005</id>
+    </mitre>
+  </rule>
+</group>
+<group name="enhanced,windows,sysmon,">
+  <rule id="119470" level="5">
+    <if_sid>61610</if_sid>
+    <field name="win.eventdata.targetImage" type="pcre2">(?i)\\+(brave|chrome|firefox|iexplore|msedge|opera)\.exe$</field>
+    <field name="win.eventdata.sourceImage" type="pcre2">(?i)^c:\\+users\\+[^\\]+\\+appdata\\+(local|roaming)\\+(google\\+chrome|programs\\+(opera[^\\]*|git|signal-desktop|microsoft vs code)|bravesoftware|vivaldi|mozilla firefox|discord|slack|telegram desktop|github\w*|microsoft\\+(teams|onedrive))\\+</field>
+    <description>Program in the folder of a known browser or chat program in the user profile did something that is an alarm for others.</description>
+    <mitre>
+      <id>T1036.005</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 253 -->
+
+<!-- BEGIN enhanced rule 18: Once an hour: LSASS is opened by a program that only has the name or folder of a known tool
+     Why: The loud twin of rule 114780. One alarm at level 12, then Wazuh is silent about it for one hour and rule 114780 goes on to note each case at level 5.
+     Known false alarms: The tool itself, kept in a user folder. The quiet hour counts for all computers together: a second computer in the same hour shows only at level 5. -->
+<group name="enhanced,windows,sysmon,">
+  <rule id="114760" level="12" ignore="3600">
+    <if_sid>114780</if_sid>
+    <description>Once an hour: LSASS is opened by a program that only has the name or folder of a known tool.</description>
+    <mitre>
+      <id>T1003.001</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 18 -->

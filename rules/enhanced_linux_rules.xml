@@ -37,7 +37,7 @@
   <rule id="116964" level="11">
     <if_sid>114401</if_sid>
     <field name="sysmon.commandLine" type="pcre2">(?i)stratum\+(tcp|ssl)|--donate-level|--coin[= ]|cryptonight|randomx|xmrig|minerd</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>Mining of digital coins.</description>
     <mitre>
       <id>T1496</id>
@@ -53,7 +53,7 @@
   <rule id="117400" level="12">
     <if_sid>114401</if_sid>
     <field name="sysmon.commandLine" type="pcre2">(?i)/dev/(tcp|udp)/|\b(nc|ncat|netcat|nc\.\w+)\b.{0,80}\s(-\w*[ec]\w*\s|--(exec|sh-exec))|mkfifo.{0,200}(nc|openssl|telnet)|socat.{0,120}(exec|system):|socket\.socket.{0,200}(dup2|pty|subprocess)|fsockopen.{0,100}(exec|sh\b)|tcpsocket.{0,100}(exec|sh\b)|\bio::socket\b</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>Shell of a Linux computer is connected to the network (reverse shell).</description>
     <mitre>
       <id>T1059.004</id>
@@ -80,7 +80,7 @@
     <if_sid>114401</if_sid>
     <field name="sysmon.commandLine" type="pcre2">(?i)^\W*(sudo\s+)?(\S*/)?(apt|apt-get|awk|gawk|mawk|nawk|busybox|c89|c99|gcc|g\+\+|composer|cpulimit|csvtool|docker|emacs|find|gdb|gem|make|mysql|node|octave(-cli)?|openvpn|php|puppet|rpm|ruby|sqlite3|telnet|perl|python[\d.]*|lua|vim?|vi|nano|less|more|man|tar|zip|nmap|env|ftp|git|journalctl|nice|ionice|time|timeout|strace|ltrace|taskset|watch|xargs|expect|screen|tmux|socat|ssh|scp|flock|start-stop-daemon|stdbuf|setarch|unshare|script|rsync|dnf|yum|snap|dpkg|crontab|ed|pico|aws|cowsay|dmsetup|irb|jjs|jrunscript|logsave|lxc|mount|run-parts|rvim|rview|view|vimdiff|wish|tclsh|valgrind|zypper)\b(?!.{0,200}--(oknodo|pidfile)).{0,300}(/bin/(ba|da|k|z)?sh\b|\bbash\b\s*(-[ip])?\W*$|os\.execute|os\.system|pty\.spawn|system\(|exec\(|\\!\s*\S*sh|\.shell\b|:!\S*sh|!/bin/sh)</field>
     <field name="sysmon.user" type="pcre2">(?i)root</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>Tool that can run other programs is started with root rights in a way that opens a shell.</description>
     <mitre>
       <id>T1548.003</id>
@@ -94,7 +94,7 @@
     <if_sid>114401</if_sid>
     <field name="sysmon.parentCommandLine" type="pcre2">(?i)^\W*sudo\s</field>
     <field name="sysmon.commandLine" type="pcre2">(?i)(/bin/(ba|da|k|z)?sh\b.{0,40}(1(?:&gt;|&amp;gt;)(?:&amp;|&amp;amp;)0|1(?:&gt;|&amp;gt;)&amp;amp;0|0(?:&lt;|&amp;lt;)(?:&amp;|&amp;amp;)2|-p\b|-i\b)|os\.execute|pty\.spawn|\.shell /bin|--eval.{0,40}(sh|system)|system\(\W*/bin|exec\W+/bin)</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>Tool that can run other programs is started with root rights in a way that opens a shell.</description>
     <mitre>
       <id>T1548.003</id>
@@ -112,7 +112,7 @@
   <rule id="117440" level="11">
     <if_sid>114401</if_sid>
     <field name="sysmon.commandLine" type="pcre2">(?i)(cat|chmod|chown|cp|echo|mv|nano|printf|sed|tee|vim|vi).{0,200}/etc/(sudoers(\.d/\S*)?|doas\.conf)|nopasswd\s*:|visudo(?!\s+-\w*c)|sudoedit\s+-s|sudo\s+-u\W?#-?\d+</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>Rules for sudo or doas are changed, or used without a password.</description>
     <mitre>
       <id>T1548.003</id>
@@ -124,7 +124,7 @@
   <rule id="117442" level="11">
     <if_sid>114402</if_sid>
     <field name="sysmon.targetFilename" type="pcre2">(?i)^/etc/(sudoers(\.d/.*)?|doas\.conf)</field>
-    <field name="sysmon.image" type="pcre2" negate="yes">/(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$</field>
+    <field name="sysmon.image" type="pcre2" negate="yes">^/((usr/)?(s?bin|lib|libexec)|snap)/(.*/)?(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$</field>
     <description>Rules for sudo or doas are changed, or used without a password.</description>
     <mitre>
       <id>T1548.003</id>
@@ -165,7 +165,7 @@
     <field name="sysmon.image" type="pcre2">/(insmod|kmod|modprobe|rmmod)$</field>
     <field name="sysmon.parentImage" type="pcre2">/(ba|da|z)?sh$|/sudo$</field>
     <field name="sysmon.commandLine" type="pcre2" negate="yes">(?i)(-c\b|--show|-n\b|-D\b|lsmod|list|static-nodes|modprobe -q)</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>A kernel module is loaded or removed by hand.</description>
     <mitre>
       <id>T1547.006</id>
@@ -177,7 +177,7 @@
   <rule id="117462" level="10">
     <if_sid>114402</if_sid>
     <field name="sysmon.targetFilename" type="pcre2">(?i)^/etc/(modules(-load\.d/.*)?|modprobe\.d/.*)$</field>
-    <field name="sysmon.image" type="pcre2" negate="yes">/(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$</field>
+    <field name="sysmon.image" type="pcre2" negate="yes">^/((usr/)?(s?bin|lib|libexec)|snap)/(.*/)?(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$</field>
     <description>A kernel module is loaded or removed by hand.</description>
     <mitre>
       <id>T1547.006</id>
@@ -216,7 +216,7 @@
   <rule id="117480" level="9">
     <if_sid>114401</if_sid>
     <field name="sysmon.commandLine" type="pcre2">(?i)crontab\s+(-e|-|/\S+|\S+\.\w+|-u\s+\S+\s+(-e|/))|\|\s*crontab|(cp|echo|mv|nano|printf|sed|tee|vi).{0,200}/etc/(cron|anacron)|systemctl\s+(enable|start).{0,60}\.timer|systemd-run\s.{0,60}--on-</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>A timed job is created or changed on Linux.</description>
     <mitre>
       <id>T1053.003</id>
@@ -230,7 +230,7 @@
     <if_sid>114401</if_sid>
     <field name="sysmon.image" type="pcre2">/(atd|at|batch)$</field>
     <field name="sysmon.parentImage" type="pcre2">/(ba|da|z)?sh$|/sudo$|/atd$</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>A timed job is created or changed on Linux.</description>
     <mitre>
       <id>T1053.003</id>
@@ -242,7 +242,7 @@
 <group name="enhanced,linux,sysmon_linux,">
   <rule id="117484" level="9">
     <if_sid>114402</if_sid>
-    <field name="sysmon.image" type="pcre2" negate="yes">/(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$|/(dpkg|rpm|apt\w*|dnf|yum|snapd|unattended-upgr\w*)$|^/var/lib/dpkg/info/</field>
+    <field name="sysmon.image" type="pcre2" negate="yes">^/((usr/)?(s?bin|lib|libexec)|snap)/(.*/)?(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$|^/((usr/)?(s?bin|lib|libexec)|snap)/(.*/)?(dpkg|rpm|apt\w*|dnf|yum|snapd|unattended-upgr\w*)$|^/var/lib/dpkg/info/</field>
     <field name="sysmon.targetFilename" type="pcre2">(?i)^/(etc/(ana)?cron|var/spool/(cron|at)/|etc/systemd/.*\.timer$)</field>
     <description>A timed job is created or changed on Linux.</description>
     <mitre>
@@ -280,11 +280,11 @@
 
 <!-- BEGIN enhanced rule 155: Start script, service file or shell profile is written on Linux
      Why: These files run at every start or login.
-     Known false alarms: Package installation; name dpkg and rpm (already done here). -->
+     Known false alarms: Package installation; name dpkg and rpm (already done here). Left out by name: copy tools, Python and Ansible. An attacker who takes such a name lowers the alarm to level 5, see rule 119880. -->
 <group name="enhanced,linux,sysmon_linux,">
   <rule id="117500" level="10">
     <if_sid>114402</if_sid>
-    <field name="sysmon.image" type="pcre2" negate="yes">/(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$|/(rsync|scp|sftp-server|systemd|useradd|adduser|systemctl|cloud-init|unattended-upgr\w*|update-rc\.d|python3?[\d.]*|ansible\w*)$</field>
+    <field name="sysmon.image" type="pcre2" negate="yes">^/((usr/)?(s?bin|lib|libexec)|snap)/(.*/)?(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$|^/((usr/)?(s?bin|lib|libexec)|snap)/(.*/)?(rsync|scp|sftp-server|systemd|useradd|adduser|systemctl|cloud-init|unattended-upgr\w*|update-rc\.d|python3?[\d.]*|ansible\w*)$</field>
     <field name="sysmon.targetFilename" type="pcre2">(?i)^/(etc/(systemd/system|init\.d|rc\.local|rc\d?\.d|profile(\.d)?|bash\.bashrc|bashrc|update-motd\.d|udev/rules\.d|xdg/autostart|environment|zshrc|zsh/)|lib/systemd/system|usr/lib/systemd/system|run/systemd/system|usr/local/lib/systemd/system)|/\.(bash_login|bash_logout|bash_profile|bashrc|config/autostart/|kshrc|profile|zprofile|zshrc)</field>
     <description>Start script, service file or shell profile is written on Linux.</description>
     <mitre>
@@ -300,7 +300,7 @@
   <rule id="117502" level="10">
     <if_sid>114401</if_sid>
     <field name="sysmon.commandLine" type="pcre2">(?i)(cat|cp|echo|mv|nano|printf|sed|tee|vi).{0,300}(/etc/(bash\.bashrc|init\.d|profile|rc\.local|systemd/system|udev/rules\.d|update-motd\.d|xdg/autostart)|/\.(bash_profile|bashrc|profile|zshrc))</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>Start script, service file or shell profile is written on Linux.</description>
     <mitre>
       <id>T1543.002</id>
@@ -334,7 +334,7 @@
   <rule id="117520" level="11">
     <if_sid>114401</if_sid>
     <field name="sysmon.commandLine" type="pcre2">(?i)ld_preload\s*=|/etc/ld\.so\.preload</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>Preloaded library is set on Linux.</description>
     <mitre>
       <id>T1574.006</id>
@@ -344,7 +344,7 @@
 <group name="enhanced,linux,sysmon_linux,">
   <rule id="117522" level="11">
     <if_sid>114402</if_sid>
-    <field name="sysmon.image" type="pcre2" negate="yes">/(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$|/(dpkg|ldconfig|rpm)$</field>
+    <field name="sysmon.image" type="pcre2" negate="yes">^/((usr/)?(s?bin|lib|libexec)|snap)/(.*/)?(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$|^/((usr/)?(s?bin|lib|libexec)|snap)/(.*/)?(dpkg|ldconfig|rpm)$</field>
     <field name="sysmon.targetFilename" type="pcre2">(?i)^/etc/ld\.so\.(preload|conf(\.d/.*)?)$</field>
     <description>Preloaded library is set on Linux.</description>
     <mitre>
@@ -370,7 +370,7 @@
 <group name="enhanced,linux,sysmon_linux,">
   <rule id="117540" level="10">
     <if_sid>114402</if_sid>
-    <field name="sysmon.image" type="pcre2" negate="yes">/(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$|/(sshd|cloud-init)$</field>
+    <field name="sysmon.image" type="pcre2" negate="yes">^/((usr/)?(s?bin|lib|libexec)|snap)/(.*/)?(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$|/(sshd|cloud-init)$</field>
     <field name="sysmon.targetFilename" type="pcre2">(?i)^/root/\.ssh/authorized_keys2?$</field>
     <description>Login key for root is added, or the settings of the SSH server are edited by hand.</description>
     <mitre>
@@ -382,7 +382,7 @@
   <rule id="117542" level="10">
     <if_sid>114401</if_sid>
     <field name="sysmon.commandLine" type="pcre2">(?i)((cp|install|mv|nano|tee|vim|vi)\s|sed\s.{0,60}-\w*i|(cat|echo|printf)\s[^|;]{0,300}(?:&gt;|&amp;gt;))[^|;]{0,300}(/root/\.ssh/authorized_keys|/etc/ssh/sshd_config)</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>Login key for root is added, or the settings of the SSH server are edited by hand.</description>
     <mitre>
       <id>T1098.004</id>
@@ -407,7 +407,7 @@
 <group name="enhanced,linux,sysmon_linux,">
   <rule id="117840" level="6">
     <if_sid>114402</if_sid>
-    <field name="sysmon.image" type="pcre2" negate="yes">/(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$|/(sshd|cloud-init)$</field>
+    <field name="sysmon.image" type="pcre2" negate="yes">^/((usr/)?(s?bin|lib|libexec)|snap)/(.*/)?(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$|/(sshd|cloud-init)$</field>
     <field name="sysmon.targetFilename" type="pcre2">(?i)/\.ssh/authorized_keys2?$</field>
     <description>Login key of a user is added on Linux.</description>
     <mitre>
@@ -419,7 +419,7 @@
   <rule id="117842" level="6">
     <if_sid>114401</if_sid>
     <field name="sysmon.commandLine" type="pcre2">(?i)((?:&gt;|&amp;gt;)|cp|tee|mv|install)\b.{0,200}authorized_keys</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>Login key of a user is added on Linux.</description>
     <mitre>
       <id>T1098.004</id>
@@ -435,7 +435,7 @@
   <rule id="117560" level="11">
     <if_sid>114401</if_sid>
     <field name="sysmon.commandLine" type="pcre2">(?i)(awk|base64|cat|cp|curl|cut|dd|grep|head|less|more|mv|nano|rsync|scp|sed|strings|tail|tar|unshadow|vim|vi|xxd|zip)\s.{0,200}(/etc/(gshadow|master\.passwd|security/passwd|shadow)|/etc/passwd.{0,60}(shadow|(?:&gt;|&amp;gt;)|curl)|\.ssh/id_\w+\b(?!\.pub)|\.aws/credentials|\.kube/config|\.docker/config\.json)|unshadow\s|find\s(?!/etc/apt).{0,120}(\.gpg|\.key|\.ovpn|\.p12|\.pem|\.pgp|id_dsa|id_rsa|shadow)|gcore|/proc/\d+/(mem|maps)</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>Password or key files of Linux are read or copied by a tool.</description>
     <mitre>
       <id>T1003.008</id>
@@ -477,7 +477,7 @@
   <rule id="117580" level="10">
     <if_sid>114401</if_sid>
     <field name="sysmon.commandLine" type="pcre2">(?i)(chkconfig|initctl|service|systemctl|update-rc\.d)\s(?=.{0,80}\b(disable|kill|mask|off|remove|stop)\b).{0,80}\b(auditd?|rsyslog|syslog-ng|sysmon|wazuh|ossec|falco|osquery|ufw|firewalld|nftables|iptables|apparmor|fail2ban|clamav|crowdsec|falcon|splunk|filebeat|auditbeat|cbagent|mysql|mariadb|postgres|docker|cron|atd|mdatp|sentinel)|setenforce\s+0|selinux\s*=\s*(disabled|permissive)|ufw\s+(disable|reset|stop)|iptables\s+(-F|--flush|-X|-P\s+\w+\s+ACCEPT)|nft\s+flush|auditctl\s+(-e\s*0|-D)|(killall|kill|pkill)\s.{0,60}(auditd|rsyslogd|syslog\w*|falco|osqueryd|wazuh\w*|ossec\w*|clamd|falcon\w*|sysmon|splunkd)|(apt-get|apt|dnf|dpkg|rpm|yum)\s.{0,40}(-e|erase|purge|remove)\s.{0,60}(auditd|clamav|falco|osquery|splunk|sysmon|wazuh)|aa-(complain|disable|teardown)|swapoff\s+-a</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>Protection, logging or firewall of a Linux computer is stopped.</description>
     <mitre>
       <id>T1562.001</id>
@@ -522,7 +522,7 @@
   <rule id="117600" level="11">
     <if_sid>114401</if_sid>
     <field name="sysmon.commandLine" type="pcre2">(?i)(rm|shred|unlink|truncate|(?:&gt;|&amp;gt;)|cat\s+/dev/null|echo).{0,120}(/var/log/?(\s|\*|$|;|\S*(audit|auth|btmp|cron|journal|kern|lastlog|messages|secure|syslog|wtmp))|\.bash_history|\.zsh_history|/var/spool/mail)|history\s+-c|unset\s+histfile|histfile\s*=\s*(/dev/null|\W*$)|histsize\s*=\s*0|ln\s.{0,40}/dev/null.{0,60}history|journalctl\s.{0,40}--vacuum-\w+[= ][01]\D|touch\s+(-\w*[trd]\w*|--reference|--date)\W</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>Logs, history or time stamps are removed on Linux.</description>
     <mitre>
       <id>T1070.002</id>
@@ -568,7 +568,7 @@
   <rule id="117620" level="12">
     <if_sid>114401</if_sid>
     <field name="sysmon.commandLine" type="pcre2">(?i)rm\s.{0,60}--no-preserve-root|rm\s+(-\w*[rf]\w*\s+)+(/\s*$|/\*|/(bin|boot|etc|home|lib|opt|root|usr|var)(/\*?)?\s*$)|\bshred\b\s|dd\s.{0,60}if=/dev/(zero|u?random|null).{0,120}of=/|mkfs(\.\w+)?\s.{0,60}/dev/|wipefs\s|(?:&gt;|&amp;gt;)\s*/dev/(hd|nvme|sd|vd)|echo\s+\w\s*(?:&gt;|&amp;gt;)\s*/proc/sysrq-trigger</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>Disk, boot folder or whole folders are destroyed on Linux.</description>
     <mitre>
       <id>T1485</id>
@@ -627,7 +627,7 @@
   <rule id="117640" level="10">
     <if_sid>114401</if_sid>
     <field name="sysmon.commandLine" type="pcre2">(?i)chmod\s.{0,20}([ugoa]*\+\w*s|\b[4567][0-7]{3}\b)|setcap\s|chattr\s+.{0,10}[+-]\w*i|chmod\s.{0,20}(777|a\+rwx|\+x\s+/(dev/shm|tmp|var/tmp))|chown\s.{0,20}root\b.{0,60}(/tmp|/home|/var/tmp|/dev/shm|\.sh\b)|chmod\s+(\+x|[0-7]*7[0-7]*)\s+\S*/(dev/shm|tmp|var/tmp)/</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>File gets root rights, is made open for all or locked on Linux.</description>
     <mitre>
       <id>T1548.001</id>
@@ -669,7 +669,7 @@
   <rule id="117660" level="11">
     <if_sid>114401</if_sid>
     <field name="sysmon.commandLine" type="pcre2">(?i)(curl|wget)\s.{0,300}\|\s*(sudo\s+)?\S*\b(ba|da|k|z)?sh\b|base64\s+(--decode|-d|-D).{0,80}\|\s*\S*(sh|python\w*|perl)\b|(curl|wget)\s.{0,300}(;|(?:&amp;|&amp;amp;)(?:&amp;|&amp;amp;)|&amp;amp;&amp;amp;)\s*(\./|bash|chmod|sh)|(curl|wget)\s.{0,200}\s(-o|-O|--output\S*|-P)\s*\S*/(dev/shm|tmp|var/tmp)/|\bxxd\s+-r.{0,60}\|\s*sh|echo\s.{0,300}\|\s*base64\s+(--decode|-d|-D)\s*(\||(?:&gt;|&amp;gt;))</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>Text from the network or hidden text is given straight to a shell on Linux.</description>
     <mitre>
       <id>T1059.004</id>
@@ -687,7 +687,7 @@
   <rule id="117680" level="10">
     <if_sid>114401</if_sid>
     <field name="sysmon.image" type="pcre2">^/(dev/shm|run/shm|var/run|run/user/\d+)/|^/memfd:|^/proc/self/fd|/tmp/\.[^/]+|^/var/tmp/\.</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>Program is run from a memory or temporary folder on Linux.</description>
     <mitre>
       <id>T1059</id>
@@ -701,7 +701,7 @@
   <rule id="117682" level="10">
     <if_sid>114401</if_sid>
     <field name="sysmon.commandLine" type="pcre2">(?i)\S*sh\s+/(dev/shm|tmp|var/tmp)/\S+|^\W*(/dev/shm|/run/shm)/</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>Program is run from a memory or temporary folder on Linux.</description>
     <mitre>
       <id>T1059</id>
@@ -735,7 +735,7 @@
     <field name="sysmon.parentImage" type="pcre2">(?i)/(httpd|apache2|nginx|php-fpm[\d.]*|php[\d.]*|php-cgi|java|node|postgres|mysqld|mariadbd|redis-server|tomcat\w*|caddy|uwsgi|gunicorn|ruby[\d.]*|ruby_executable_hooks|puma|unicorn|lighttpd|jsvc|dotnet|next-server|mongod|beam\.smp|gs|zabbix_server)$|next-server</field>
     <field name="sysmon.image" type="pcre2">/((ba|c|da|k|z)?sh|bash|whoami|id|curl|wget|nc|ncat|python[\d.]*|perl|uname|cat|busybox)$</field>
     <field name="sysmon.commandLine" type="pcre2" negate="yes">(?i)(node_modules|npm|git\s|gradle|sendmail|convert|ldconfig|uname -p|which\s)</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>Web server, database or Java service starts a shell on Linux.</description>
     <mitre>
       <id>T1190</id>
@@ -753,7 +753,7 @@
   <rule id="117720" level="10">
     <if_sid>114401</if_sid>
     <field name="sysmon.commandLine" type="pcre2">(?i)(adduser|useradd|usermod)\s.{0,100}(-u\s*0\b|--uid[ =]0\b|-o\b|--non-unique)|(echo|printf|sed|tee)\s.{0,200}/etc/passwd\b|chpasswd</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>Second root account is made, or the password file is written by hand.</description>
     <mitre>
       <id>T1136.001</id>
@@ -784,7 +784,7 @@
     <if_sid>114401</if_sid>
     <field name="sysmon.commandLine" type="pcre2">(?i)^\S*(adduser|groupadd|passwd|useradd|userdel|usermod)\s</field>
     <field name="sysmon.commandLine" type="pcre2" negate="yes">(?i)--system|\s-r\s</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>Account is created or changed on Linux.</description>
     <mitre>
       <id>T1136.001</id>
@@ -813,7 +813,7 @@
     <if_sid>114401</if_sid>
     <field name="sysmon.image" type="pcre2">/(arp-scan|arp|dmidecode|finger|firewall-cmd|fping|getent|hostnamectl|ifconfig|iwconfig|lastlog|last|lsblk|lscpu|lsmod|lspci|nbtscan|netstat|nmap|route|rpcclient|showmount|smbclient|ss|tcpdump|traceroute|whoami|who|w|xclip|xsel)$</field>
     <field name="sysmon.parentImage" type="pcre2">/((ba|da|k|z)?sh|python[\d.]*|perl|sudo)$</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>Account, network or system data is asked for by several known tools on Linux.</description>
     <mitre>
       <id>T1016</id>
@@ -831,7 +831,7 @@
   <rule id="117742" level="5">
     <if_sid>114401</if_sid>
     <field name="sysmon.commandLine" type="pcre2">(?i)cat\s.{0,40}/etc/(exports|fstab|group|hosts|issue|os-release|passwd|resolv\.conf)|find\s.{0,60}-perm\s+-?[ug/0-9]|linpeas|linenum|linux-exploit|lse\.sh|pspy|getcap\s+-r|sudo\s+-l\b</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>Account, network or system data is asked for by several known tools on Linux.</description>
     <mitre>
       <id>T1016</id>
@@ -871,7 +871,7 @@
   <rule id="117760" level="11">
     <if_sid>114401</if_sid>
     <field name="sysmon.commandLine" type="pcre2">(?i)(ctr|docker|nerdctl|podman)\s.{0,60}\brun\b.{0,200}(--privileged|-v\s+/:|--pid=host|--volume=?\s*/:|/var/run/docker\.sock)|nsenter\s.{0,60}(-t\s*1\b|--target)|kubectl\s.{0,120}privileged</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>Container is started in a way that opens the host.</description>
     <mitre>
       <id>T1611</id>
@@ -887,7 +887,7 @@
 <group name="enhanced,linux,sysmon_linux,">
   <rule id="117800" level="12">
     <if_sid>114402</if_sid>
-    <field name="sysmon.image" type="pcre2" negate="yes">/(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$|/(dpkg|rpm|apt\w*|dnf|yum|pam-auth-update)$</field>
+    <field name="sysmon.image" type="pcre2" negate="yes">^/((usr/)?(s?bin|lib|libexec)|snap)/(.*/)?(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$|/(dpkg|rpm|apt\w*|dnf|yum|pam-auth-update)$</field>
     <field name="sysmon.targetFilename" type="pcre2">(?i)/security/pam_\w+\.so$|^/etc/pam\.d/</field>
     <description>Login module of Linux (PAM) is changed.</description>
     <mitre>
@@ -933,7 +933,7 @@
     <if_sid>114401</if_sid>
     <field name="sysmon.image" type="pcre2">/(insmod|kmod|modprobe|rmmod)$</field>
     <field name="sysmon.parentImage" type="pcre2">/(ba|da|z)?sh$|/sudo$</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>Looks like a known harmless case of: A kernel module is loaded or removed by hand.</description>
     <mitre>
       <id>T1547.006</id>
@@ -951,7 +951,7 @@
     <if_sid>114401</if_sid>
     <field name="sysmon.parentImage" type="pcre2">(?i)/(httpd|apache2|nginx|php-fpm[\d.]*|php[\d.]*|php-cgi|java|node|postgres|mysqld|mariadbd|redis-server|tomcat\w*|caddy|uwsgi|gunicorn|ruby[\d.]*|ruby_executable_hooks|puma|unicorn|lighttpd|jsvc|dotnet|next-server|mongod|beam\.smp|gs|zabbix_server)$|next-server</field>
     <field name="sysmon.image" type="pcre2">/((ba|c|da|k|z)?sh|bash|whoami|id|curl|wget|nc|ncat|python[\d.]*|perl|uname|cat|busybox)$</field>
-    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|/(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
+    <field name="sysmon.parentImage" type="pcre2" negate="yes">^/var/lib/(dpkg|rpm)/|^/(usr/)?(s?bin|lib|libexec|share)/(.*/)?(apt-key|ucf|adduser|logrotate|dpkg|dpkg-\w+|rpm|dnf|yum|deb-systemd-helper|deb-systemd-invoke|invoke-rc\.d|update-\w[\w.-]*)$</field>
     <description>Looks like a known harmless case of: Web server, database or Java service starts a shell on Linux.</description>
     <mitre>
       <id>T1190</id>
@@ -961,3 +961,23 @@
   </rule>
 </group>
 <!-- END enhanced rule 268 -->
+
+<!-- BEGIN enhanced rule 274: Looks like a known harmless case of: Start script, service file or shell profile is written on Linux
+     Why: Rule block 155 leaves out copy tools, Python and Ansible, known by name only. So that nothing vanishes, it is noted here.
+     Known false alarms: Mostly harmless. An attacker who takes such a name gets this level 5 instead of level 10. -->
+<group name="enhanced,linux,sysmon_linux,">
+  <rule id="119880" level="5">
+    <if_sid>114402</if_sid>
+    <field name="sysmon.targetFilename" type="pcre2">(?i)^/(etc/(systemd/system|init\.d|rc\.local|rc\d?\.d|profile(\.d)?|bash\.bashrc|bashrc|update-motd\.d|udev/rules\.d|xdg/autostart|environment|zshrc|zsh/)|lib/systemd/system|usr/lib/systemd/system|run/systemd/system|usr/local/lib/systemd/system)|/\.(bash_login|bash_logout|bash_profile|bashrc|config/autostart/|kshrc|profile|zprofile|zshrc)</field>
+    <field name="sysmon.image" type="pcre2" negate="yes">^/((usr/)?(s?bin|lib|libexec)|snap)/(.*/)?(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd|systemd|systemctl)$</field>
+    <description>Looks like a known harmless case of: Start script, service file or shell profile is written on Linux.</description>
+    <mitre>
+      <id>T1543.002</id>
+      <id>T1037.004</id>
+      <id>T1546.004</id>
+      <id>T1547.013</id>
+      <id>T1546</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END enhanced rule 274 -->

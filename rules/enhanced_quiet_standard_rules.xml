@@ -35,26 +35,43 @@
 <!-- END rule 119901 -->
 
 <!-- BEGIN rule 119902
-     Why: The pattern of the standard rule has no end, so .json counts as .js.
-     What it could hide: A program with an extra ending in its name. -->
+     Why: The pattern of the standard rule has no end, so .json counts as .js. Only a short list of endings that Windows does not run is calmed.
+     What it could hide: A program under such an ending. It has to be renamed before it can run. -->
 <group name="enhanced,windows,calm,">
   <rule id="119902" level="3">
     <if_sid>92213,92204,92201</if_sid>
     <field name="win.eventdata.targetFilename" type="pcre2" negate="yes">(?i)\.(exe|com|dll|vbs|js|bat|cmd|pif|wsh|ps1|msi|vbe|lnk|jse|jsx|msix\w*|ps1xml|wsf)$</field>
-    <description>File in the temporary folder with a name that only looks like a program, for example .json or .exe.log.</description>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\.(json|log|txt|mui|xml|cmdline|config|sig|pdb|htm|html|css|md|ini|svg|png)$</field>
+    <description>File in the temporary folder with a harmless ending, for example .json or .exe.log.</description>
   </rule>
 </group>
 <!-- END rule 119902 -->
 
-<!-- BEGIN rule 119903
-     Why: Happens at each start of PowerShell.
-     What it could hide: A script that PowerShell itself writes with exactly this form of name. -->
+<!-- BEGIN rule 119914
+     Why: Updates write such files for a moment, for example .dll.new or .jar. The ending is not on the list of rule 119902, so it is noted at level 5 and not calmed fully.
+     What it could hide: A program with an unknown extra ending shows at level 5 in place of 15. -->
 <group name="enhanced,windows,calm,">
-  <rule id="119903" level="3">
+  <rule id="119914" level="5">
+    <if_sid>92213,92204,92201</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2" negate="yes">(?i)\.(exe|com|dll|vbs|js|bat|cmd|pif|wsh|ps1|msi|vbe|lnk|jse|jsx|msix\w*|ps1xml|wsf)$</field>
+    <field name="win.eventdata.targetFilename" type="pcre2" negate="yes">(?i)\.(json|log|txt|mui|xml|cmdline|config|sig|pdb|htm|html|css|md|ini|svg|png)$</field>
+    <description>File in the temporary folder with the ending of a program in the middle of its name: $(win.eventdata.targetFilename).</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END rule 119914 -->
+
+<!-- BEGIN rule 119903
+     Why: Happens at each start of PowerShell. The event does not say what is in the file, so each case is noted at level 5.
+     What it could hide: A script that PowerShell itself writes with exactly this form of name shows at level 5 only. Starting such a file gives an alarm of level 10, see rule 116102. -->
+<group name="enhanced,windows,calm,">
+  <rule id="119903" level="5">
     <if_sid>92213,92201</if_sid>
     <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\\\__PSScriptPolicyTest_\w{8}\.\w{3}\.ps1$</field>
     <field name="win.eventdata.image" type="pcre2">(?i)^C:\\\\(Windows\\\\(System32|SysWOW64)\\\\(WindowsPowerShell\\\\v1\.0\\\\powershell(_ise)?|ServerManager|wsmprovhost|dsac)|Program Files\\\\PowerShell\\\\\d+\\\\pwsh)\.exe$</field>
-    <description>PowerShell tests the script policy with an empty file.</description>
+    <description>PowerShell tests the script policy with a small file of its own.</description>
   </rule>
 </group>
 <!-- END rule 119903 -->
@@ -84,7 +101,7 @@
 <!-- END rule 119905 -->
 
 <!-- BEGIN rule 119906
-     Why: Sysmon opens every program with all rights. Only the program in the Windows folder counts. Process Explorer stays loud, because it runs from any folder.
+     Why: Sysmon opens every program with all rights. Only the program in the Windows folder counts.
      What it could hide: An attacker who already has the rights to replace a file in the Windows folder. -->
 <group name="enhanced,windows,calm,">
   <rule id="119906" level="3">
@@ -94,6 +111,50 @@
   </rule>
 </group>
 <!-- END rule 119906 -->
+
+<!-- BEGIN rule 119915
+     Why: It opens every program with all rights, several times a minute. Only the full path in Program Files and exactly this access value count.
+     What it could hide: An attacker who already has the rights to write into Program Files. -->
+<group name="enhanced,windows,calm,">
+  <rule id="119915" level="3">
+    <if_sid>92910</if_sid>
+    <field name="win.eventdata.sourceImage" type="pcre2">(?i)^C:\\\\Program Files( \(x86\))?\\\\(.*\\\\)?procexp(64)?\.exe$</field>
+    <field name="win.eventdata.grantedAccess" type="pcre2">(?i)^0x1fffff$</field>
+    <description>Process Explorer in a protected folder opens Explorer.</description>
+  </rule>
+</group>
+<!-- END rule 119915 -->
+
+<!-- BEGIN rule 119916
+     Why: The event holds neither checksum nor maker, so Wazuh cannot know whether it is the real one. Each case is noted here at level 5, and rule 119917 gives a loud alarm once an hour. Keep the tool in Program Files to make it calm.
+     What it could hide: Harmful code under this name shows once an hour at level 12, the rest at level 5. -->
+<group name="enhanced,windows,calm,">
+  <rule id="119916" level="5">
+    <if_sid>92910</if_sid>
+    <field name="win.eventdata.sourceImage" type="pcre2">(?i)\\\\procexp(64)?\.exe$</field>
+    <field name="win.eventdata.sourceImage" type="pcre2" negate="yes">(?i)^C:\\\\Program Files( \(x86\))?\\\\</field>
+    <field name="win.eventdata.grantedAccess" type="pcre2">(?i)^0x1fffff$</field>
+    <description>A program with the name of Process Explorer in an unprotected folder opens Explorer: $(win.eventdata.sourceImage).</description>
+    <mitre>
+      <id>T1055</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END rule 119916 -->
+
+<!-- BEGIN rule 119917
+     Why: The loud twin of rule 119916. After one alarm Wazuh is silent about it for one hour, and rule 119916 goes on to note each case.
+     What it could hide: The quiet hour counts for all computers together: a second computer in the same hour shows only at level 5. -->
+<group name="enhanced,windows,calm,">
+  <rule id="119917" level="12" ignore="3600">
+    <if_sid>119916</if_sid>
+    <description>Once an hour: a program with the name of Process Explorer in an unprotected folder opens Explorer with all rights: $(win.eventdata.sourceImage).</description>
+    <mitre>
+      <id>T1055</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END rule 119917 -->
 
 <!-- BEGIN rule 119907
      Why: Thousands of times with each update.

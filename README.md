@@ -3,7 +3,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/built%20for-Wazuh%204.14-2f7fb8" alt="Built for Wazuh 4.14">
   <img src="https://img.shields.io/badge/mapped%20to-MITRE%20ATT%26CK-8a4fb5" alt="Mapped to MITRE ATT&CK">
-  <img src="https://img.shields.io/badge/release-2-3a9d6e" alt="Release 2">
+  <img src="https://img.shields.io/badge/release-3-3a9d6e" alt="Release 3">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL%202.0-3a9d6e" alt="Licence: GPL 2.0"></a>
 </p>
 
@@ -16,11 +16,13 @@ More detection rules for [Wazuh](https://wazuh.com) 4.14, and a small set that c
 | | Caught, level 7 or higher | Caught, level 12 or higher | Alarms per quiet machine and day, level 7 or higher |
 |---|---|---|---|
 | Standard rules of Wazuh 4.14.12 | 50 of 338 (14.8%) | 31 (9.2%) | 3,626 |
-| **With these rules, release 2** | **130 of 338 (38.5%)** | **72 (21.3%)** | **919** |
+| **With these rules, release 3** | **139 of 338 (41.1%)** | **72 (21.3%)** | **920** |
 
-The 95% interval for the 38.5% is 32.4 to 45.6. The quiet machines were three Windows computers. The middle one gave 448 alarms a day, the loudest 1,575.
+The 95% interval for the 41.1% is 34.1 to 49.3. The quiet machines were three Windows computers. The middle one gave 448 alarms a day, the loudest 1,577.
 
-**Read this with care.** About 6 in 10 recordings are still missed. The recordings come from laboratories, so this is not the share of real attacks that Wazuh finds. All numbers and how they were made: [docs/TESTS.md](docs/TESTS.md).
+**What release 3 brings.** 9 hidden recordings more than release 2, none lost, and no change at level 12. On a test server where somebody used Process Explorer, alarms of level 7 or higher fell from 3,911 to 164 a day.
+
+**Read this with care.** About 6 in 10 of the hidden recordings are still missed. The recordings come from laboratories, so this is not the share of real attacks that Wazuh finds. All numbers and how they were made: [docs/TESTS.md](docs/TESTS.md).
 
 ## 🚀 Install, on a test server first
 
@@ -61,13 +63,14 @@ On Linux: auditd with a rule for `execve`, or Sysmon for Linux.
 | [`docs/TESTS.md`](docs/TESTS.md) | How the rules were tested, and all results |
 | [`ORIGINS.md`](ORIGINS.md) | Where each rule comes from |
 
-The rules use the numbers 114400 to 119913, and 100000 to 119999 is kept for this project. If you already use one of the numbers, the installer stops and changes nothing.
+The rules use the numbers 114400 to 119917, and 100000 to 119999 is kept for this project. If you already use one of the numbers, the installer stops and changes nothing.
 
 ## ⚠️ Known limits
 
-* **Process Explorer is very loud.** Each time it looks at Explorer, a standard rule gives an alarm of level 12, and these rules do not calm it. One test machine gave thousands of alarms in two days.
-* **Names can fool some rules.** Some rules leave out known programs by file name or folder. An attacker who uses such a name or folder can keep that rule silent. The next release will close the gaps we know.
-* **Exceptions by words leave a note at level 5.** Look at level 5 too when you search for an attack.
+* **Process Explorer belongs into `C:\Program Files`.** There it is calm. In any other folder it gives one alarm of level 12 an hour, and each further case is noted at level 5. The hour counts for all computers together: a second computer in the same hour shows only at level 5.
+* **Some trusted folders are not safe enough.** Many rules trust all of `C:\Windows\System32`, but Windows lets ordinary users write to a few folders below it. A program placed there can stay unseen. Some rules trust the folders of browsers and chat programs in the user profile and note such a case only at level 5.
+* **Exceptions leave a note at level 5.** This goes for most rules that leave out something by a name, by words or by a folder in the user profile. Look at level 5 too when you search for an attack. Rules 119916 and 114780 are worth a look whenever a computer shows them for the first time.
+* **Portable programs give alarms.** Since release 3 a program that runs from the desktop, a public or a temporary folder gives an alarm of level 7 to 9. If many people work with such programs, name their folder in the rules.
 * **Quiet Linux data is thin.** Expect some tuning on Linux servers.
 * **Wazuh 4 only.** Wazuh 5 does not load rules of this kind.
 * The rules were written with the help of AI and checked by tests. Read them before you rely on them.
