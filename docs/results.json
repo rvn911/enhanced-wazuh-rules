@@ -282,11 +282,11 @@
    "days": 2,
    "level_7_or_higher": {
     "standard_rules": 13651,
-    "with_new_rules": 164
+    "with_new_rules": 165
    },
    "level_12_or_higher": {
     "standard_rules": 13429,
-    "with_new_rules": 15
+    "with_new_rules": 16
    }
   },
   "Windows Server 2022, domain controller being set up": {
@@ -412,6 +412,7 @@
     "level_7_or_higher": 920,
     "level_12_or_higher": 655
    }
-  }
+  },
+  "version_3_1": "Not scored. The hidden set is used up, version 3.1 only closes gaps in the exceptions."
  }
 }

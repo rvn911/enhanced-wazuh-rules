@@ -27,6 +27,8 @@ aws = lambda name, **k: js({"integration": "aws", "aws": dict(eventName=name, so
 ev = lambda eid, **d: sysmon(eid, UtcTime="2026-01-05 10:00:00.000", **d)
 aud = lambda l: lin(l, "/var/log/audit/audit.log")
 DESK = "C:\\Users\\anna\\Desktop\\a.exe"
+APPS = "C:\\Users\\anna\\AppData\\Local\\"
+second = lambda e: e.replace("[001]", "[002]", 1)
 # (name, event, number of the rule block that must answer; None: no alarm of level 7 or higher; an int above 60000: exactly this rule; a fourth value: exactly this level)
 T = [
  ("LSASS dump with comsvcs", proc(SYS32 + "rundll32.exe", "rundll32.exe C:\\windows\\system32\\comsvcs.dll, MiniDump 712 C:\\t\\x.bin full"), 1),
@@ -98,7 +100,7 @@ T = [
  # version 3: holes closed
  ("password tool with the name of Python", proc("C:\\Users\\anna\\python.exe", "python.exe privilege::debug sekurlsa::logonpasswords exit"), 5),
  ("password tool with the name of Perl, other module", proc("C:\\Users\\anna\\perl.exe", "perl.exe lsadump::dcsync /user:x"), 5),
- ("Rust test, noted only", proc("C:\\t\\cargo.exe", "cargo.exe test parser::numbers"), 269, 5),
+ ("Rust test, noted only", proc("C:\\Users\\anna\\.cargo\\bin\\cargo.exe", "cargo.exe test parser::numbers"), 269, 5),
  ("file with an unknown last ending in the temporary folder", ev(11, Image="C:\\Program Files\\Browser\\b.exe", TargetFilename="C:\\Users\\anna\\AppData\\Local\\Temp\\1\\a.exe.xyz"), 119914),
  ("PowerShell policy test file is run", proc(PSH, "powershell.exe -File C:\\Users\\anna\\AppData\\Local\\Temp\\__PSScriptPolicyTest_abcd1234.xyz.ps1"), 85),
  ("LSASS is opened by a copy of a known tool", ev(10, SourceImage="C:\\Users\\anna\\procexp64.exe", TargetImage=SYS32 + "lsass.exe", GrantedAccess="0x1fffff"), 18, 12),
@@ -145,6 +147,53 @@ T = [
  ("SSH client calls out on Linux", smlin(3, Image="/usr/bin/ssh", User="root", Protocol="tcp", Initiated="true", SourceIp="10.0.0.1", DestinationIp="192.0.2.7", DestinationPort="22"), None),
  ("dd over a log file", lproc("/usr/bin/dd", "dd if=/dev/zero of=/var/log/syslog bs=1 count=9"), (160, 161)),
  ("audit service of Linux is stopped", aud("type=SERVICE_STOP msg=audit(1767607200.100:58): pid=1 uid=0 auid=4294967295 ses=4294967295 msg='unit=auditd comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'"), 159),
+ # version 3.1: folders of Windows where ordinary users can write are not trusted, one test for each kind of event
+ *[("LSASS is opened from " + f, ev(10, SourceImage="C:\\Windows\\" + f + "\\a.exe", TargetImage=SYS32 + "lsass.exe", GrantedAccess="0x1fffff"), 14) for f in (
+     "Tasks", "tracing", "debug\\WIA", "PLA\\Reports", "Registration\\CRMLog", "servicing\\Packages", "Microsoft.NET\\Framework64\\v4.0.30319\\Temporary ASP.NET Files\\x", "System32\\Tasks", "System32\\spool\\drivers\\color", "System32\\spool\\PRINTERS", "System32\\spool\\SERVERS",
+     "System32\\Microsoft\\Crypto\\RSA\\MachineKeys", "System32\\FxsTmp", "System32\\com\\dmp", "System32\\LogFiles\\WMI", "SysWOW64\\Tasks", "SysWOW64\\FxsTmp", "System32\\MICROS~1\\Crypto\\RSA\\MACHIN~1")],
+ ("LSASS is opened by a part of Windows", ev(10, SourceImage=SYS32 + "wbem\\x.exe", TargetImage=SYS32 + "lsass.exe", GrantedAccess="0x1fffff"), None),
+ ("program start: svchost in a folder of the print queue", proc(SYS32 + "spool\\drivers\\color\\conhost.exe", "conhost.exe x"), 56),
+ ("the same from the security log", sec(4688, NewProcessName=SYS32 + "spool\\drivers\\color\\conhost.exe", CommandLine="conhost.exe x", ParentProcessName=SYS32 + "cmd.exe", SubjectUserName="anna"), 56),
+ ("Word starts a program in the color folder", proc(SYS32 + "spool\\drivers\\color\\a.exe", "a.exe", "C:\\Program Files\\Microsoft Office\\root\\Office16\\WINWORD.EXE"), 51),
+ ("built in name: copy of cmd in the folder of the tasks", proc(SYS32 + "Tasks\\cmd.exe", "cmd.exe", OriginalFileName="Cmd.Exe"), 57),
+ ("registry: svchost in the folder of the keys", ev(13, EventType="SetValue", Image=SYS32 + "Microsoft\\Crypto\\RSA\\MachineKeys\\svchost.exe", TargetObject="HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon\\Shell", Details="a.exe"), 75),
+ ("registry: Defender is switched off from the color folder", ev(13, EventType="SetValue", Image=SYS32 + "spool\\drivers\\color\\a.exe", TargetObject="HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\DisableAntiSpyware", Details="DWORD (0x00000001)"), 90),
+ ("file: PowerShell inside of a program in the folder of the tasks", ev(11, Image=SYS32 + "Tasks\\a.exe", TargetFilename="C:\\t\\__PSScriptPolicyTest_abcd1234.xyz.ps1"), 85),
+ ("file: domain database is written into the color folder", ev(11, Image="C:\\t\\a.exe", TargetFilename=SYS32 + "spool\\drivers\\color\\ntds.dit"), 3),
+ ("thread from the folder of the tasks", ev(8, SourceImage=SYS32 + "Tasks\\a.exe", TargetImage=SYS32 + "notepad.exe", StartFunction="x"), 98),
+ ("process in a folder of the servicing is replaced", ev(25, Image="C:\\Windows\\servicing\\Sessions\\a.exe", Type="Image is replaced"), 98),
+ ("name question by svchost in the color folder", ev(22, Image=SYS32 + "spool\\drivers\\color\\svchost.exe", QueryName="api.telegram.org", QueryStatus="0"), 125),
+ ("file access by svchost in the folder of the tasks", sec(4663, SubjectUserName="anna", ObjectName="C:\\Users\\anna\\.aws\\credentials", ProcessName=SYS32 + "Tasks\\svchost.exe"), 15),
+ ("script in the folder of the tasks", proc(SYS32 + "wscript.exe", "wscript.exe C:\\Windows\\System32\\Tasks\\a.vbs"), 28),
+ ("Windows Installer unregisters a library in the color folder", proc(SYS32 + "msiexec.exe", "msiexec.exe /z C:\\Windows\\System32\\spool\\drivers\\color\\a.dll"), 46),
+ # version 3.1: browser and chat folders in the user profile only with the known file name
+ ("passwords are read by a foreign program in the Chrome folder", sec(4663, SubjectUserName="anna", ObjectName="C:\\Users\\anna\\.aws\\credentials", ProcessName=APPS + "Google\\Chrome\\Application\\a.exe"), 15),
+ ("Chrome in the user profile reads them, noted only", sec(4663, SubjectUserName="anna", ObjectName="C:\\Users\\anna\\.aws\\credentials", ProcessName=APPS + "Google\\Chrome\\Application\\chrome.exe"), 253, 5),
+ ("COM entry by a foreign program in the Teams folder", ev(13, EventType="SetValue", Image=APPS + "Microsoft\\Teams\\a.exe", TargetObject="HKU\\S-1-5-21-1_Classes\\CLSID\\{a}\\InprocServer32\\(Default)", Details="C:\\Users\\Public\\a.dll"), 78),
+ ("AnyDesk question by a foreign program in the Discord folder", ev(22, Image=APPS + "Discord\\a.exe", QueryName="boot.anydesk.com", QueryStatus="0"), 114),
+ ("Telegram question by a foreign program in the Slack folder", ev(22, Image=APPS + "slack\\a.exe", QueryName="api.telegram.org", QueryStatus="0"), 125),
+ ("Telegram address on the command line, Discord folder", proc(APPS + "Discord\\a.exe", "a.exe https://api.telegram.org/bot1"), 125),
+ ("the same from the security log", sec(4688, NewProcessName=APPS + "Discord\\a.exe", CommandLine="a.exe https://api.telegram.org/bot1", ParentProcessName=SYS32 + "cmd.exe", SubjectUserName="anna"), 125),
+ ("thread in a browser from the Chrome folder", ev(8, SourceImage=APPS + "Google\\Chrome\\Application\\a.exe", TargetImage="C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", StartFunction="x"), (98, 139)),
+ # version 3.1: names alone
+ ("command with two colons by a program with the name of Ruby", proc("C:\\Users\\anna\\ruby.exe", "ruby.exe abcdef::numbers"), 5),
+ ("the same from the security log", sec(4688, NewProcessName="C:\\Users\\anna\\ruby.exe", CommandLine="ruby.exe abcdef::numbers", ParentProcessName=SYS32 + "cmd.exe", SubjectUserName="anna"), 5),
+ ("Ruby in its usual folder, noted only", proc("C:\\Ruby33-x64\\bin\\ruby.exe", "ruby.exe abcdef::numbers"), 269, 5),
+ ("proxy is set by a program with the name setup in the public folder", ev(13, EventType="SetValue", Image="C:\\Users\\Public\\setup.exe", TargetObject="HKU\\S-1-5-21-1\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings\\ProxyEnable", Details="1"), 94),
+ ("the same by a downloaded installer, noted only", ev(13, EventType="SetValue", Image="C:\\Users\\anna\\Downloads\\setup.exe", TargetObject="HKU\\S-1-5-21-1\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings\\ProxyEnable", Details="1"), 272, 5),
+ ("PsExec with the name of ProcDump", proc("C:\\t\\procdump.exe", "procdump.exe", OriginalFileName="psexec.c"), 57),
+ ("PsExec under its own name, noted only", proc("C:\\t\\PsExec.exe", "PsExec.exe", OriginalFileName="psexec.c"), 39, 5),
+ ("key of root is written by a program with the name sshd", smlin(11, Image="/tmp/sshd", TargetFilename="/root/.ssh/authorized_keys", User="root"), 157),
+ ("the real cloud-init writes it", smlin(11, Image="/usr/bin/cloud-init", TargetFilename="/root/.ssh/authorized_keys", User="root"), None),
+ ("key of a user is written by a program with the name sshd", smlin(11, Image="/tmp/sshd", TargetFilename="/home/anna/.ssh/authorized_keys", User="root"), 172, 6),
+ ("login module is written by a program with the name rpm", smlin(11, Image="/tmp/rpm", TargetFilename="/lib/security/pam_a.so", User="root"), 170),
+ # version 3.1: the quiet hour counts for each computer and each path
+ ("LSASS, same program on a second computer", second(ev(10, SourceImage="C:\\Users\\anna\\procexp64.exe", TargetImage=SYS32 + "lsass.exe", GrantedAccess="0x1fffff")), 18, 12),
+ ("LSASS, second computer again", second(ev(10, SourceImage="C:\\Users\\anna\\procexp64.exe", TargetImage=SYS32 + "lsass.exe", GrantedAccess="0x1fffff")), 19, 5),
+ ("LSASS, first computer, other path", ev(10, SourceImage="C:\\t\\procexp64.exe", TargetImage=SYS32 + "lsass.exe", GrantedAccess="0x1fffff"), 18, 12),
+ ("LSASS, first computer a third time", ev(10, SourceImage="C:\\Users\\anna\\procexp64.exe", TargetImage=SYS32 + "lsass.exe", GrantedAccess="0x1fffff"), 19, 5),
+ ("Explorer, same program on a second computer", second(ev(10, SourceImage="C:\\Users\\anna\\procexp64.exe", TargetImage="C:\\Windows\\Explorer.EXE", GrantedAccess="0x1fffff")), 119917),
+ ("Explorer, second computer again", second(ev(10, SourceImage="C:\\Users\\anna\\procexp64.exe", TargetImage="C:\\Windows\\Explorer.EXE", GrantedAccess="0x1fffff")), 119916),
 ]
 
 

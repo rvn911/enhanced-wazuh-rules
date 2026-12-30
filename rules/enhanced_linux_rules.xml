@@ -370,7 +370,7 @@
 <group name="enhanced,linux,sysmon_linux,">
   <rule id="117540" level="10">
     <if_sid>114402</if_sid>
-    <field name="sysmon.image" type="pcre2" negate="yes">^/((usr/)?(s?bin|lib|libexec)|snap)/(.*/)?(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$|/(sshd|cloud-init)$</field>
+    <field name="sysmon.image" type="pcre2" negate="yes">^/((usr/)?(s?bin|lib|libexec)|snap)/(.*/)?(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$|^/((usr/)?(s?bin|lib|libexec)|snap)/(.*/)?(sshd|cloud-init)$</field>
     <field name="sysmon.targetFilename" type="pcre2">(?i)^/root/\.ssh/authorized_keys2?$</field>
     <description>Login key for root is added, or the settings of the SSH server are edited by hand.</description>
     <mitre>
@@ -407,7 +407,7 @@
 <group name="enhanced,linux,sysmon_linux,">
   <rule id="117840" level="6">
     <if_sid>114402</if_sid>
-    <field name="sysmon.image" type="pcre2" negate="yes">^/((usr/)?(s?bin|lib|libexec)|snap)/(.*/)?(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$|/(sshd|cloud-init)$</field>
+    <field name="sysmon.image" type="pcre2" negate="yes">^/((usr/)?(s?bin|lib|libexec)|snap)/(.*/)?(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$|^/((usr/)?(s?bin|lib|libexec)|snap)/(.*/)?(sshd|cloud-init)$</field>
     <field name="sysmon.targetFilename" type="pcre2">(?i)/\.ssh/authorized_keys2?$</field>
     <description>Login key of a user is added on Linux.</description>
     <mitre>
@@ -887,7 +887,7 @@
 <group name="enhanced,linux,sysmon_linux,">
   <rule id="117800" level="12">
     <if_sid>114402</if_sid>
-    <field name="sysmon.image" type="pcre2" negate="yes">^/((usr/)?(s?bin|lib|libexec)|snap)/(.*/)?(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$|/(dpkg|rpm|apt\w*|dnf|yum|pam-auth-update)$</field>
+    <field name="sysmon.image" type="pcre2" negate="yes">^/((usr/)?(s?bin|lib|libexec)|snap)/(.*/)?(dpkg|dpkg-\w+|rpm|dnf|yum|apt|apt-get|deb-systemd-helper|unattended-upgr\w*|snapd)$|^/((usr/)?(s?bin|lib|libexec)|snap)/(.*/)?(dpkg|rpm|apt\w*|dnf|yum|pam-auth-update)$</field>
     <field name="sysmon.targetFilename" type="pcre2">(?i)/security/pam_\w+\.so$|^/etc/pam\.d/</field>
     <description>Login module of Linux (PAM) is changed.</description>
     <mitre>

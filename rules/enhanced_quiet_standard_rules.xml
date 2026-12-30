@@ -125,36 +125,37 @@
 </group>
 <!-- END rule 119915 -->
 
-<!-- BEGIN rule 119916
-     Why: The event holds neither checksum nor maker, so Wazuh cannot know whether it is the real one. Each case is noted here at level 5, and rule 119917 gives a loud alarm once an hour. Keep the tool in Program Files to make it calm.
-     What it could hide: Harmful code under this name shows once an hour at level 12, the rest at level 5. -->
+<!-- BEGIN rule 119917
+     Why: The event holds neither checksum nor maker, so Wazuh cannot know whether it is the real one. The first case is loud, for each computer and each path of the program. Rule 119916 notes the further cases of the next hour. Keep the tool in Program Files to make it calm.
+     What it could hide: Nothing by itself, it has the level of the standard rule. -->
 <group name="enhanced,windows,calm,">
-  <rule id="119916" level="5">
+  <rule id="119917" level="12">
     <if_sid>92910</if_sid>
     <field name="win.eventdata.sourceImage" type="pcre2">(?i)\\\\procexp(64)?\.exe$</field>
     <field name="win.eventdata.sourceImage" type="pcre2" negate="yes">(?i)^C:\\\\Program Files( \(x86\))?\\\\</field>
     <field name="win.eventdata.grantedAccess" type="pcre2">(?i)^0x1fffff$</field>
-    <description>A program with the name of Process Explorer in an unprotected folder opens Explorer: $(win.eventdata.sourceImage).</description>
-    <mitre>
-      <id>T1055</id>
-    </mitre>
-  </rule>
-</group>
-<!-- END rule 119916 -->
-
-<!-- BEGIN rule 119917
-     Why: The loud twin of rule 119916. After one alarm Wazuh is silent about it for one hour, and rule 119916 goes on to note each case.
-     What it could hide: The quiet hour counts for all computers together: a second computer in the same hour shows only at level 5. -->
-<group name="enhanced,windows,calm,">
-  <rule id="119917" level="12" ignore="3600">
-    <if_sid>119916</if_sid>
-    <description>Once an hour: a program with the name of Process Explorer in an unprotected folder opens Explorer with all rights: $(win.eventdata.sourceImage).</description>
+    <description>Once an hour for each computer: a program with the name of Process Explorer in an unprotected folder opens Explorer with all rights: $(win.eventdata.sourceImage).</description>
     <mitre>
       <id>T1055</id>
     </mitre>
   </rule>
 </group>
 <!-- END rule 119917 -->
+
+<!-- BEGIN rule 119916
+     Why: The quiet twin of rule 119917, for the same computer and the same path of the program.
+     What it could hide: Harmful code under this name and in the same path shows once an hour at level 12, the rest at level 5. -->
+<group name="enhanced,windows,calm,">
+  <rule id="119916" level="5" frequency="2" timeframe="3600">
+    <if_matched_sid>119917</if_matched_sid>
+    <same_field>win.eventdata.sourceImage</same_field>
+    <description>Again within an hour: a program with the name of Process Explorer in an unprotected folder opens Explorer: $(win.eventdata.sourceImage).</description>
+    <mitre>
+      <id>T1055</id>
+    </mitre>
+  </rule>
+</group>
+<!-- END rule 119916 -->
 
 <!-- BEGIN rule 119907
      Why: Thousands of times with each update.

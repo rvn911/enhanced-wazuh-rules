@@ -1,5 +1,7 @@
 # How the rules were tested
 
+**All hidden numbers on this page belong to version 3 or older.** Version 3.1 is a safety update and was not scored on hidden recordings, see "Changes in version 3.1".
+
 The recordings were played through the original rule engine of Wazuh 4.14.12, with and without these rules.
 
 **Check on hidden recordings.** 338 public attack recordings in 86 technique groups were kept away from the writing of the rules and scored by a separate examiner. A recording counts as caught when an alarm of that level comes from a rule that stays silent on normal Windows days.
@@ -68,14 +70,42 @@ None of the new rules gave an alarm on these days, apart from the two hourly rul
 
 A program can give itself any name. So the rules leave out a program by its full path, in a folder where ordinary users should not be able to write. The temporary folders inside of `C:\Windows` do not count as such a folder, and a Windows folder on another drive does not either.
 
-**Known gap:** about 36 rules trust at least one folder below `System32` where Windows lets ordinary users write. In our test a program there opened LSASS and no rule gave an alarm. A few rules still go by a name alone: 114500, 114501, 114680, 115542 and 116284 on Windows, 117540, 117800 and 117840 on Linux. Rules 114700, 115960, 116682, 116900, 116902, 116903 and 117180 trust the folders of browsers and chat programs in the user profile, whatever the program there is called, and leave only the note at level 5.
+Since version 3.1 the publicly known folders below `C:\Windows` where ordinary users can write by default do not count either. Examples are `Tasks`, `tracing`, `System32\spool\drivers\color`, `System32\spool\PRINTERS`, `System32\Microsoft\Crypto\RSA\MachineKeys`, `System32\FxsTmp`, and the same below `SysWOW64`. They stand in one shared exclusion, and every rule that trusts a Windows folder as a whole uses it. A path with a short name such as `MICROS~1` is not trusted there, because it could hide such a folder.
+
+**Known gaps that stay:**
+
+* The list of these folders comes from public knowledge. We did not read the rights on a live Windows for it. Software that opens up another folder below `C:\Windows` or `C:\Program Files` makes a new gap.
+* A program with the file name and the folder of a browser or chat program in the user profile leaves only the note at level 5 in rules 114700, 115960, 116682, 116900, 116902, 116903 and 117180.
+* PsExec and ProcDump may lie in any folder as long as they carry their own name. Rule 115180 notes each such start at level 5.
+* Rules 114500 and 114501 trust Python, Perl, Ruby and Rust also in their usual folders outside of the protected ones, and rule 116284 trusts installers in the download and temporary folder of a user. Both leave a note at level 5.
+* On Linux the rules for audit records still leave out package tools by name, because these records are matched as text.
 
 Some exceptions cannot be tied to such a folder. Browsers and chat programs in the user profile, installers, the names of printer drivers, script languages with the same form of command, and known harmless commands by their words. In nearly all these cases a second rule notes the event at level 5. The list of rules says next to each rule what its exception could hide.
 One rule trusts the folder of OneDrive in the user profile, it lowers the alarm to level 7 and no further.
 
-**Process Explorer** opens every program with all rights, several times a minute. The event does not hold the checksum or the maker of the program, so Wazuh cannot tell the real one from a false one. In `C:\Program Files` it is calm, and only with exactly the access value it always uses. In any other folder there is one alarm of level 12 an hour, and rule 119916 notes each further case at level 5. The same goes for tools that open LSASS, rules 114760 and 114780. The hour counts for all computers together, because Wazuh keeps this time for each rule and not for each computer. An attacker can use that: after the first alarm the same thing on other computers shows only at level 5 for an hour. We tried it, the note was there every time.
+**Process Explorer** opens every program with all rights, several times a minute. The event does not hold the checksum or the maker of the program, so Wazuh cannot tell the real one from a false one. In `C:\Program Files` it is calm, and only with exactly the access value it always uses. In any other folder there is one alarm of level 12 an hour, for each computer and each path of the program, and rule 119916 notes the further cases at level 5. The same goes for tools that open LSASS, rules 114760 and 114780.
+
+Until version 3 this hour counted for all computers together, because the option `ignore` of Wazuh keeps one time for each rule. Version 3.1 does it the other way round. The loud rule always answers first, and a quiet rule with `if_matched_sid`, `frequency` and `same_field` takes over when the loud one spoke within the last hour. The source code of Wazuh 4.14.12 compares the agent for such rules, so each computer has its own hour. Tests with two computers and two paths confirm it.
+
+This has a price. Wazuh remembers only its last 8,192 matched events, for all computers together. We tried it: after 7,000 other events the quiet rule still answered, after 9,000 the loud one came back. So on a busy server the loud alarm comes more often than once an hour. It gets louder then, never quieter. The setting `memory_size` in the `global` part of `ossec.conf` raises the number, we did not test other values.
 
 **The test files of PowerShell** are noted at level 5, before they vanished. If a program from a user folder writes such a file, or if such a file is started, there is an alarm of level 10.
+
+## Changes in version 3.1
+
+A safety update. It closes gaps that were found by reading the rules. There are no new detections and nothing was tuned to recordings. The only new rule block, 115180, is a note at level 5.
+
+* Folders below `C:\Windows` where ordinary users can write are no longer trusted, in all rules that trust a Windows folder as a whole.
+* Browser and chat programs in the user profile are left out only with their known file name in their known folder.
+* Rules that went by a name alone now ask for the protected or usual folder, or leave a note at level 5. This goes for 114500, 114501, 116284 and 115542 on Windows, and for 117540, 117800 and 117840 on Linux. Rule 114680 was covered already by rules 114760 and 114780.
+* PsExec must carry its own name. Before, it could take the name of ProcDump.
+* The quiet hour of 119917 and 114760 counts for each computer and each path of the program.
+
+**Version 3.1 was not scored on hidden recordings.** The hidden set is used up, and the hidden numbers above belong to version 3.
+
+Our own check, on the recordings the rules were built on: version 3.1 catches 637 of 1,043 at level 7 or higher and 274 at level 12 or higher. These are the same recordings as with version 3, none lost and none gained. No recording changed its result, so they show only that nothing broke. That the gaps are closed is shown by tests with invented events: 58 new tests, one or more for each kind of event. All 172 tests pass.
+
+The four quiet Windows machines gave 1,961 alarms of level 7 or higher in all six days, version 3 gave 1,959. At level 12 or higher it is 97 instead of 95. The two more are the hourly rules about Process Explorer. The two quiet Linux sets gave the same number as before.
 
 ## Changes in version 3
 
